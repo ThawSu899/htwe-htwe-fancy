@@ -1,0 +1,39 @@
+# A string used to distinguish different Supabase projects on the same host.
+project_id = "htwe-htwe-fancy"
+
+[api]
+enabled = true
+port = 55421
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55422
+shadow_port = 55420
+major_version = 15
+
+[db.seed]
+enabled = false
+sql_paths = []
+
+[studio]
+enabled = true
+port = 55423
+
+[local_smtp]
+enabled = true
+port = 55424
+
+[storage]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3001"
+additional_redirect_urls = ["https://127.0.0.1:3001"]
+jwt_expiry = 3600
+enable_signup = true
+
+[analytics]
+enabled = false

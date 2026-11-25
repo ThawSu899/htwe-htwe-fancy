@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="50%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#goldGrad)"/>
+  <path d="M256 120 L370 210 L320 370 L192 370 L142 210 Z" fill="#ffffff" opacity="0.95" stroke="#fde68a" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 120 L256 370 M142 210 L370 210 M192 370 L256 210 L320 370" fill="none" stroke="#d97706" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="256" cy="210" r="16" fill="#f59e0b"/>
+</svg>

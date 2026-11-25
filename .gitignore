@@ -1,0 +1,45 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files & secrets
+.env
+.env.*
+!.env.example
+
+# database backups & scratch
+/backups/
+/scratch/
+*.dump
+/backups/**/*.sql
+
+# ignore ad-hoc sql dumps while strictly preserving Supabase migrations & seeds
+*.sql
+!supabase/**/*.sql
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
