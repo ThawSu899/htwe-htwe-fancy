@@ -134,14 +134,22 @@ export default function SetsPage() {
 
   const handleSoftDelete = async (id: string) => {
     if (confirm('ဤအတွဲလိုက်အစုံကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?')) {
-      await setsDal.softDeleteSet(id)
-      await loadData()
+      try {
+        await setsDal.softDeleteSet(id)
+        await loadData()
+      } catch (err: any) {
+        alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+      }
     }
   }
 
   const handleRestore = async (id: string) => {
-    await setsDal.restoreSet(id)
-    await loadData()
+    try {
+      await setsDal.restoreSet(id)
+      await loadData()
+    } catch (err: any) {
+      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    }
   }
 
   const filteredSets = sets.filter((s) => {

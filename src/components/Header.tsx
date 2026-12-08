@@ -21,7 +21,7 @@ import {
 export function Header() {
   const pathname = usePathname()
   const { numeralSystem, toggleNumeralSystem, formatNumber } = useApp()
-  const { isOnline, isSyncing, pendingCount, failedCount, syncNow } = useSync()
+  const { isOnline, connectivityState, isSyncing, pendingCount, failedCount, syncNow, checkHealthNow } = useSync()
 
   return (
     <header className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur border-b border-amber-900/40 px-3 sm:px-4 py-2.5 shadow-md text-white">
@@ -43,27 +43,54 @@ export function Header() {
 
         {/* Header Right Nav & Controls */}
         <div className="flex items-center space-x-1 sm:space-x-2">
-          {/* Online / Offline Status Badge */}
-          <div
-            className={`flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-myanmar border transition ${
-              isOnline
+          {/* Online / Offline / Checking / Network Status Badge */}
+          <button
+            type="button"
+            onClick={() => checkHealthNow()}
+            className={`flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-myanmar border transition active:scale-95 ${
+              connectivityState === 'online'
                 ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-400'
-                : 'bg-rose-950/40 border-rose-700/50 text-rose-300 animate-pulse'
+                : connectivityState === 'checking'
+                ? 'bg-stone-900/60 border-stone-700/50 text-stone-300'
+                : connectivityState === 'network_unavailable'
+                ? 'bg-rose-950/50 border-rose-700/60 text-rose-300 animate-pulse'
+                : 'bg-amber-950/50 border-amber-700/60 text-amber-300'
             }`}
-            title={isOnline ? 'အွန်လိုင်းချိတ်ဆက်ထားသည်' : 'အော့ဖ်လိုင်းဖြစ်နေသည်'}
+            title={
+              connectivityState === 'online'
+                ? 'ဆာဗာနှင့် အွန်လိုင်းချိတ်ဆက်ထားသည်'
+                : connectivityState === 'checking'
+                ? 'ဆာဗာ အခြေအနေ စစ်ဆေးနေသည်...'
+                : connectivityState === 'network_unavailable'
+                ? 'အင်တာနက်/ကွန်ရက် ချိတ်ဆက်မှု မရှိပါ'
+                : 'ဆာဗာ ချိတ်ဆက်မရပါ (Offline Mode)'
+            }
           >
-            {isOnline ? (
+            {connectivityState === 'online' && (
               <>
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span className="hidden md:inline text-[11px]">အွန်လိုင်း</span>
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-3.5 h-3.5 text-rose-400" />
-                <span className="text-[11px] font-bold">အော့ဖ်လိုင်း</span>
+                <span className="hidden md:inline text-[11px] font-semibold">အွန်လိုင်း</span>
               </>
             )}
-          </div>
+            {connectivityState === 'checking' && (
+              <>
+                <RefreshCw className="w-3 h-3 text-amber-400 animate-spin" />
+                <span className="hidden md:inline text-[11px]">စစ်ဆေးနေသည်</span>
+              </>
+            )}
+            {connectivityState === 'offline' && (
+              <>
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-[11px] font-bold">Offline</span>
+              </>
+            )}
+            {connectivityState === 'network_unavailable' && (
+              <>
+                <WifiOff className="w-3.5 h-3.5 text-rose-400" />
+                <span className="text-[11px] font-bold">ကွန်ရက်မရှိပါ</span>
+              </>
+            )}
+          </button>
 
           {/* Sync Status / Manual Trigger Button */}
           {(pendingCount > 0 || failedCount > 0 || isSyncing) && (

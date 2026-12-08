@@ -156,7 +156,16 @@ export interface OfflineConflict {
 export type QueuedOperationType =
   | 'CREATE_CUSTOMER'
   | 'UPDATE_CUSTOMER'
+  | 'CREATE_ITEM'
+  | 'UPDATE_ITEM'
+  | 'SOFT_DELETE_ITEM'
+  | 'CREATE_SET'
+  | 'UPDATE_SET'
+  | 'SOFT_DELETE_SET'
+  | 'ADD_ITEM_TO_SET'
+  | 'REMOVE_ITEM_FROM_SET'
   | 'CREATE_RENTAL'
+  | 'UPDATE_RENTAL_STATUS'
   | 'CREATE_PAYMENT'
   | 'RETURN_RENTAL'
   | 'UPDATE_ITEM_STATUS'
@@ -171,6 +180,20 @@ export interface QueuedOperation {
   retry_count: number
   error_message?: string | null
   dependencies?: string[]
+  syncing_started_at?: string | null
+  lease_owner?: string | null
+  lease_expires_at?: string | null
+}
+
+export type IdMappingEntityType = 'customer' | 'rental' | 'item' | 'set'
+
+export interface IdMappingRecord {
+  temp_id: string
+  server_id: string
+  entity_type: IdMappingEntityType
+  source_operation_id?: string | null
+  created_at: string
+  updated_at: string
 }
 
 export interface OwnerFinancialDashboard {

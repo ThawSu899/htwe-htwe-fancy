@@ -1,6 +1,21 @@
 import { Item, ItemStaffView, UserRole } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
-import { getCachedInventory, setCachedInventory } from '@/lib/offline/db'
+import {
+  enqueueOperation,
+  findQueuedCreateOperationIds,
+  generateUUID,
+  getCachedInventory,
+  hasActiveQueuedOperation,
+  isBrowserIndexedDBAvailable,
+  setCachedInventory,
+  updateCachedInventory,
+  updateCachedSets,
+} from '@/lib/offline/db'
+import {
+  enforcePermanentDamagedRule,
+  isConstraintOrValidationError,
+  isNavigatorOffline,
+} from '@/lib/dal/offlineHelpers'
 
 // In-memory mock stock ONLY used when in demo mode (no Supabase credentials)
 export const INITIAL_SEED_ITEMS: Item[] = [
@@ -138,9 +153,16 @@ export const INITIAL_SEED_ITEMS: Item[] = [
 
 let localItemsStore: Item[] = [...INITIAL_SEED_ITEMS]
 
+function syncLocalItemUpdate(id: string, updates: Partial<Item>, list: Item[]): void {
+  const idx = list.findIndex((i) => i.id === id)
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...updates }
+  }
+}
+
 export const itemsDal = {
   async getItems(userRole: UserRole = 'owner', includeDeleted = false): Promise<Item[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
       try {
         let query = supabase.from('items').select('*')
         if (!includeDeleted) {
@@ -167,12 +189,11 @@ export const itemsDal = {
     }
 
     // Demo Mode Fallback
-    const list = includeDeleted ? localItemsStore : localItemsStore.filter((i) => !i.deleted_at)
-    return list
+    return includeDeleted ? localItemsStore : localItemsStore.filter((i) => !i.deleted_at)
   },
 
   async getItemById(id: string, userRole: UserRole = 'owner'): Promise<Item | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
       try {
         const { data, error } = await supabase
           .from('items')
@@ -195,59 +216,144 @@ export const itemsDal = {
   },
 
   async createItem(item: Omit<Item, 'id' | 'created_at' | 'deleted_at'>): Promise<Item> {
+    const normalizedCode = String(item.code || '').trim().toUpperCase()
+    const normalizedName = String(item.name || '').trim()
+    if (!normalizedCode || !normalizedName) {
+      throw new Error('Invalid item payload: code and name are required')
+    }
+
     const payload = {
       ...item,
+      code: normalizedCode,
+      name: normalizedName,
+      pieces_count: Math.max(1, Number(item.pieces_count) || 1),
       late_fee_per_day: 0, // Phase 5.7+ constraint chk_items_late_fee_zero
       status: item.status || 'available',
     }
 
-    if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('items')
-        .insert([payload])
-        .select()
-        .single()
-      if (error) throw error
-      const created = data as Item
-      const cached = await getCachedInventory()
-      await setCachedInventory([...cached, created])
-      return created
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+      try {
+        const { data, error } = await supabase
+          .from('items')
+          .insert([payload])
+          .select()
+          .single()
+        if (error) throw error
+        const created = data as Item
+        await updateCachedInventory((curr) => [...curr.filter((i) => i.id !== created.id), created])
+        localItemsStore.push(created)
+        return created
+      } catch (err: any) {
+        if (isConstraintOrValidationError(err)) {
+          throw err
+        }
+        console.warn('[itemsDal] Server createItem failed, queuing offline:', err)
+      }
     }
 
-    // Demo Mode Fallback
+    // Prevent duplicate active item codes in offline cache
+    if (isBrowserIndexedDBAvailable()) {
+      const cached = await getCachedInventory()
+      if (cached.some((i) => !i.deleted_at && i.code.trim().toUpperCase() === normalizedCode)) {
+        throw new Error(`Duplicate item code "${normalizedCode}" violates unique item code constraint`)
+      }
+    }
+
+    // Offline Queue Fallback
+    const tempId = generateUUID()
+    const idempotencyKey = generateUUID()
     const newItem: Item = {
       ...payload,
-      id: `item-${Date.now()}`,
+      id: tempId,
       created_at: new Date().toISOString(),
       deleted_at: null,
     }
+
+    if (isBrowserIndexedDBAvailable()) {
+      await enqueueOperation({
+        type: 'CREATE_ITEM',
+        idempotency_key: idempotencyKey,
+        payload: {
+          temp_id: tempId,
+          ...payload,
+        },
+      })
+      await updateCachedInventory((curr) => [...curr.filter((i) => i.id !== tempId), newItem])
+    }
+
     localItemsStore.push(newItem)
     return newItem
   },
 
   async updateItem(id: string, updates: Partial<Item>, role?: UserRole): Promise<void> {
-    // Strictly prevent modifying late_fee_per_day to non-zero
-    const safeUpdates = { ...updates }
+    const existing = await this.getItemById(id, role)
+    enforcePermanentDamagedRule(existing, updates.status)
+
+    // Strictly prevent modifying late_fee_per_day to non-zero and preserve pieces_count >= 1
+    const safeUpdates: Partial<Item> = { ...updates }
+    delete safeUpdates.id
+    delete safeUpdates.created_at
     if ('late_fee_per_day' in safeUpdates) {
       safeUpdates.late_fee_per_day = 0
     }
-
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('items')
-        .update(safeUpdates)
-        .eq('id', id)
-      if (error) throw error
-      const cached = await getCachedInventory()
-      await setCachedInventory(cached.map((i) => (i.id === id ? { ...i, ...safeUpdates } : i)))
-      return
+    if ('pieces_count' in safeUpdates && safeUpdates.pieces_count !== undefined) {
+      safeUpdates.pieces_count = Math.max(1, Number(safeUpdates.pieces_count) || 1)
+    }
+    if ('code' in safeUpdates && typeof safeUpdates.code === 'string') {
+      safeUpdates.code = safeUpdates.code.trim().toUpperCase()
     }
 
-    // Demo Mode Fallback
-    const idx = localItemsStore.findIndex((i) => i.id === id)
-    if (idx !== -1) {
-      localItemsStore[idx] = { ...localItemsStore[idx], ...safeUpdates }
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+      try {
+        const { error } = await supabase
+          .from('items')
+          .update(safeUpdates)
+          .eq('id', id)
+        if (error) throw error
+        await updateCachedInventory((curr) =>
+          curr.map((i) => (i.id === id ? { ...i, ...safeUpdates } : i))
+        )
+        await updateCachedSets((sets) =>
+          sets.map((s) =>
+            s.items
+              ? { ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...safeUpdates } : it)) }
+              : s
+          )
+        )
+        syncLocalItemUpdate(id, safeUpdates, localItemsStore)
+        return
+      } catch (err: any) {
+        if (isConstraintOrValidationError(err)) {
+          throw err
+        }
+        console.warn('[itemsDal] Server updateItem failed, queuing offline:', err)
+      }
     }
+
+    if (isBrowserIndexedDBAvailable()) {
+      const dependencies = await findQueuedCreateOperationIds([{ type: 'CREATE_ITEM', tempId: id }])
+      await enqueueOperation({
+        type: 'UPDATE_ITEM',
+        idempotency_key: generateUUID(),
+        dependencies,
+        payload: {
+          id,
+          ...safeUpdates,
+        },
+      })
+      await updateCachedInventory((curr) =>
+        curr.map((i) => (i.id === id ? { ...i, ...safeUpdates } : i))
+      )
+      await updateCachedSets((sets) =>
+        sets.map((s) =>
+          s.items
+            ? { ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...safeUpdates } : it)) }
+            : s
+        )
+      )
+    }
+
+    syncLocalItemUpdate(id, safeUpdates, localItemsStore)
   },
 
   async deleteItem(id: string): Promise<void> {
@@ -255,38 +361,99 @@ export const itemsDal = {
   },
 
   async softDeleteItem(id: string): Promise<void> {
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('items')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id)
-      if (error) throw error
-      const cached = await getCachedInventory()
-      await setCachedInventory(cached.filter((i) => i.id !== id))
+    const existing = await this.getItemById(id)
+    if (existing?.deleted_at) {
+      return
+    }
+    if (
+      await hasActiveQueuedOperation(
+        (op) => op.type === 'SOFT_DELETE_ITEM' && op.payload?.id === id
+      )
+    ) {
       return
     }
 
-    // Demo Mode Fallback
-    const idx = localItemsStore.findIndex((i) => i.id === id)
-    if (idx !== -1) {
-      localItemsStore[idx].deleted_at = new Date().toISOString()
+    const deletedAt = new Date().toISOString()
+
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+      try {
+        const { error } = await supabase
+          .from('items')
+          .update({ deleted_at: deletedAt })
+          .eq('id', id)
+        if (error) throw error
+        await updateCachedInventory((curr) =>
+          curr.map((i) => (i.id === id ? { ...i, deleted_at: deletedAt } : i))
+        )
+        syncLocalItemUpdate(id, { deleted_at: deletedAt }, localItemsStore)
+        return
+      } catch (err: any) {
+        if (isConstraintOrValidationError(err)) {
+          throw err
+        }
+        console.warn('[itemsDal] Server softDeleteItem failed, queuing offline:', err)
+      }
     }
+
+    if (isBrowserIndexedDBAvailable()) {
+      const dependencies = await findQueuedCreateOperationIds([{ type: 'CREATE_ITEM', tempId: id }])
+      await enqueueOperation({
+        type: 'SOFT_DELETE_ITEM',
+        idempotency_key: generateUUID(),
+        dependencies,
+        payload: { id, deleted_at: deletedAt },
+      })
+      await updateCachedInventory((curr) =>
+        curr.map((i) => (i.id === id ? { ...i, deleted_at: deletedAt } : i))
+      )
+    }
+
+    syncLocalItemUpdate(id, { deleted_at: deletedAt }, localItemsStore)
   },
 
   async restoreItem(id: string): Promise<void> {
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('items')
-        .update({ deleted_at: null })
-        .eq('id', id)
-      if (error) throw error
+    if (
+      await hasActiveQueuedOperation(
+        (op) => op.type === 'UPDATE_ITEM' && op.payload?.id === id && op.payload?.deleted_at === null
+      )
+    ) {
       return
     }
 
-    const idx = localItemsStore.findIndex((i) => i.id === id)
-    if (idx !== -1) {
-      localItemsStore[idx].deleted_at = null
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+      try {
+        const { error } = await supabase
+          .from('items')
+          .update({ deleted_at: null })
+          .eq('id', id)
+        if (error) throw error
+        await updateCachedInventory((curr) =>
+          curr.map((i) => (i.id === id ? { ...i, deleted_at: null } : i))
+        )
+        syncLocalItemUpdate(id, { deleted_at: null }, localItemsStore)
+        return
+      } catch (err: any) {
+        if (isConstraintOrValidationError(err)) {
+          throw err
+        }
+        console.warn('[itemsDal] Server restoreItem failed, queuing offline:', err)
+      }
     }
+
+    if (isBrowserIndexedDBAvailable()) {
+      const dependencies = await findQueuedCreateOperationIds([{ type: 'CREATE_ITEM', tempId: id }])
+      await enqueueOperation({
+        type: 'UPDATE_ITEM',
+        idempotency_key: generateUUID(),
+        dependencies,
+        payload: { id, deleted_at: null },
+      })
+      await updateCachedInventory((curr) =>
+        curr.map((i) => (i.id === id ? { ...i, deleted_at: null } : i))
+      )
+    }
+
+    syncLocalItemUpdate(id, { deleted_at: null }, localItemsStore)
   },
 
   async duplicateItem(id: string): Promise<Item> {

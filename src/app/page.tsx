@@ -29,7 +29,8 @@ import {
 } from 'lucide-react'
 
 export default function MainDashboardPage() {
-  const { formatDate } = useApp()
+  const { formatDate, numeralSystem } = useApp()
+  const [todayDisplay, setTodayDisplay] = useState<string>('')
   const [rentals, setRentals] = useState<Rental[]>([])
   const [kpis, setKpis] = useState<MainDashboardKPIs>({
     totalItems: 0,
@@ -59,7 +60,8 @@ export default function MainDashboardPage() {
 
   useEffect(() => {
     loadData()
-  }, [])
+    setTodayDisplay(formatDate(new Date()))
+  }, [numeralSystem, formatDate])
 
   const todayStr = format(new Date(), 'yyyy-MM-dd')
   const todayDate = startOfDay(new Date())
@@ -86,8 +88,12 @@ export default function MainDashboardPage() {
     })
 
   const handleMarkPickedUp = async (rentalId: string) => {
-    await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
-    await loadData()
+    try {
+      await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
+      await loadData()
+    } catch (err: any) {
+      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    }
   }
 
   return (
@@ -104,7 +110,7 @@ export default function MainDashboardPage() {
               လုပ်ငန်း စီမံခန့်ခွဲမှု မျက်နှာစာ
             </h1>
             <p className="text-xs text-stone-300 font-myanmar mt-0.5">
-              မြန်မာစံတော်ချိန် (UTC+06:30) • {formatDate(new Date())}
+              မြန်မာစံတော်ချိန် (UTC+06:30){todayDisplay ? ` • ${todayDisplay}` : ''}
             </p>
           </div>
 

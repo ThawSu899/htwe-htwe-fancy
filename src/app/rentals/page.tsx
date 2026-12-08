@@ -50,8 +50,12 @@ export default function RentalsListPage() {
   }, [])
 
   const handleMarkPickedUp = async (rentalId: string) => {
-    await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
-    await loadData()
+    try {
+      await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
+      await loadData()
+    } catch (err: any) {
+      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    }
   }
 
   const todayStr = format(new Date(), 'yyyy-MM-dd')

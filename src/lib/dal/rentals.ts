@@ -1,8 +1,40 @@
-import { Rental, RentalItem, Payment, RentalStatus, ItemCondition, AllowedPaymentType } from '@/types/database'
+import {
+  Customer,
+  Item,
+  Rental,
+  RentalItem,
+  Payment,
+  RentalStatus,
+  ItemCondition,
+  AllowedPaymentType,
+} from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
-import { computeBlockedRange, toPostgresDaterange } from '@/lib/logic/booking'
-import { itemsDal } from '@/lib/dal/items'
-import { getCachedRentals, setCachedRentals, enqueueOperation } from '@/lib/offline/db'
+import {
+  checkSetAvailability as checkSetRangeAvailability,
+  computeBlockedRange,
+  parsePostgresDaterange,
+  toPostgresDaterange,
+} from '@/lib/logic/booking'
+import { INITIAL_SEED_ITEMS, itemsDal } from '@/lib/dal/items'
+import { INITIAL_SEED_CUSTOMERS } from '@/lib/dal/customers'
+import { setsDal } from '@/lib/dal/sets'
+import {
+  enqueueOperation,
+  findQueuedCreateOperationIds,
+  generateUUID,
+  getCachedCustomers,
+  getCachedInventory,
+  getCachedRentals,
+  hasActiveQueuedOperation,
+  isBrowserIndexedDBAvailable,
+  setCachedRentals,
+  updateCachedRentals,
+} from '@/lib/offline/db'
+import {
+  isConstraintOrValidationError,
+  isNavigatorOffline,
+  validateRentalStatusTransition,
+} from '@/lib/dal/offlineHelpers'
 import { format } from 'date-fns'
 
 let localRentalsStore: Rental[] = [
@@ -96,9 +128,54 @@ function generateUuid(): string {
   })
 }
 
+/**
+ * Hydrates `customer` and `rental_items[].item` joins on offline/cached rentals
+ * from IndexedDB caches (plus seed defaults) so UI cards and return screens
+ * show real customer names, phones, and item codes offline.
+ */
+async function hydrateRentalsWithRelations(rentals: Rental[]): Promise<Rental[]> {
+  if (rentals.length === 0) return rentals
+
+  const [cachedCustomers, cachedItems] = isBrowserIndexedDBAvailable()
+    ? await Promise.all([getCachedCustomers(), getCachedInventory()])
+    : [[], []]
+
+  const customerById = new Map<string, Customer>()
+  for (const c of INITIAL_SEED_CUSTOMERS) {
+    customerById.set(c.id, c)
+  }
+  for (const c of cachedCustomers) {
+    customerById.set(c.id, c)
+  }
+
+  const itemById = new Map<string, Item>()
+  for (const it of INITIAL_SEED_ITEMS) {
+    itemById.set(it.id, it)
+  }
+  for (const it of cachedItems) {
+    itemById.set(it.id, it)
+  }
+
+  return rentals.map((rental) => {
+    const resolvedCustomer = customerById.get(rental.customer_id) || rental.customer
+    const resolvedItems = rental.rental_items
+      ? rental.rental_items.map((ri) => ({
+          ...ri,
+          item: itemById.get(ri.item_id) || ri.item,
+        }))
+      : undefined
+
+    return {
+      ...rental,
+      ...(resolvedCustomer ? { customer: resolvedCustomer } : {}),
+      ...(resolvedItems ? { rental_items: resolvedItems } : {}),
+    }
+  })
+}
+
 export const rentalsDal = {
   async getRentals(): Promise<Rental[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
       try {
         const { data, error } = await supabase
           .from('rentals')
@@ -122,22 +199,22 @@ export const rentalsDal = {
         console.warn('[rentalsDal] Supabase query failed, falling back to offline cache:', err)
         const cached = await getCachedRentals()
         if (cached && cached.length > 0) {
-          return cached.filter((r) => !r.deleted_at)
+          return hydrateRentalsWithRelations(cached.filter((r) => !r.deleted_at))
         }
       }
     }
 
     const cached = await getCachedRentals()
     if (cached && cached.length > 0) {
-      return cached.filter((r) => !r.deleted_at)
+      return hydrateRentalsWithRelations(cached.filter((r) => !r.deleted_at))
     }
 
     // Demo Mode Fallback
-    return localRentalsStore.filter((r) => !r.deleted_at)
+    return hydrateRentalsWithRelations(localRentalsStore.filter((r) => !r.deleted_at))
   },
 
   async getRentalById(id: string): Promise<Rental | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
       try {
         const { data, error } = await supabase
           .from('rentals')
@@ -162,26 +239,41 @@ export const rentalsDal = {
 
     const cached = await getCachedRentals()
     const foundCached = cached.find((r) => r.id === id && !r.deleted_at)
-    if (foundCached) return foundCached
+    if (foundCached) {
+      const [hydrated] = await hydrateRentalsWithRelations([foundCached])
+      return hydrated
+    }
 
     // Demo Mode Fallback
-    return localRentalsStore.find((r) => r.id === id && !r.deleted_at) || null
+    const localFound = localRentalsStore.find((r) => r.id === id && !r.deleted_at)
+    if (!localFound) return null
+    const [hydrated] = await hydrateRentalsWithRelations([localFound])
+    return hydrated
   },
 
-  async getActiveBookings(): Promise<{ itemId: string; blockedRange: string; rentalId: string; status: RentalStatus }[]> {
-    if (isSupabaseConfigured()) {
+  async getActiveBookings(): Promise<{ itemId: string; blockedRange: string; rentalId: string; status: RentalStatus; setId?: string | null }[]> {
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
       try {
         const { data, error } = await supabase
           .from('rental_items')
-          .select('item_id, blocked_range, rental_id, rentals(status, deleted_at)')
+          .select('item_id, set_id, blocked_range, rental_id, rentals(status, deleted_at, set_id)')
           .eq('is_active', true)
         if (error) throw error
-        return (data || []).map((row: any) => ({
-          itemId: row.item_id,
-          blockedRange: row.blocked_range,
-          rentalId: row.rental_id,
-          status: row.rentals?.status,
-        }))
+        return (data || [])
+          .filter(
+            (row: any) =>
+              !row.rentals?.deleted_at &&
+              row.rentals?.status !== 'cancelled' &&
+              row.rentals?.status !== 'returned' &&
+              row.rentals?.status !== 'pending_conflict'
+          )
+          .map((row: any) => ({
+            itemId: row.item_id,
+            blockedRange: row.blocked_range,
+            rentalId: row.rental_id,
+            status: row.rentals?.status,
+            setId: row.set_id ?? row.rentals?.set_id ?? null,
+          }))
       } catch (err) {
         console.warn('[rentalsDal] getActiveBookings failed on server, checking cache:', err)
       }
@@ -190,9 +282,16 @@ export const rentalsDal = {
     // Demo / Offline Mode Fallback
     const cachedRentals = await getCachedRentals()
     const allRentals = cachedRentals.length > 0 ? cachedRentals : localRentalsStore
-    const results: { itemId: string; blockedRange: string; rentalId: string; status: RentalStatus }[] = []
+    const results: { itemId: string; blockedRange: string; rentalId: string; status: RentalStatus; setId?: string | null }[] = []
     for (const r of allRentals) {
-      if (r.deleted_at || r.status === 'cancelled' || r.status === 'returned') continue
+      if (
+        r.deleted_at ||
+        r.status === 'cancelled' ||
+        r.status === 'returned' ||
+        r.status === 'pending_conflict'
+      ) {
+        continue
+      }
       for (const ri of r.rental_items || []) {
         if (ri.is_active && ri.blocked_range) {
           results.push({
@@ -200,6 +299,7 @@ export const rentalsDal = {
             blockedRange: ri.blocked_range,
             rentalId: r.id,
             status: r.status,
+            setId: r.set_id ?? null,
           })
         }
       }
@@ -207,14 +307,75 @@ export const rentalsDal = {
     return results
   },
 
+  /**
+   * Checks whether a jewelry set can be booked for the requested dates, enforcing
+   * component-item damage protection and whole-set vs individual-item exclusivity.
+   */
+  async checkSetAvailability(
+    setId: string,
+    pickupDate: string,
+    returnDate: string,
+    bufferBefore = 0,
+    bufferAfter = 1
+  ): Promise<{ isAvailable: boolean; conflictingItemIds: string[]; reason?: string }> {
+    const targetSet = await setsDal.getSetById(setId)
+    if (!targetSet || targetSet.deleted_at) {
+      return {
+        isAvailable: false,
+        conflictingItemIds: [],
+        reason: 'Set does not exist or has been deleted',
+      }
+    }
+
+    const componentItems = targetSet.items || []
+    if (componentItems.length === 0) {
+      return {
+        isAvailable: false,
+        conflictingItemIds: [],
+        reason: 'Set has no component items',
+      }
+    }
+
+    const damagedItem = componentItems.find((i) => i.status === 'damaged')
+    if (damagedItem) {
+      return {
+        isAvailable: false,
+        conflictingItemIds: [damagedItem.id],
+        reason: `Component item ${damagedItem.code} is damaged`,
+      }
+    }
+
+    const activeBookings = await this.getActiveBookings()
+    const parsedBookings = activeBookings.map((b) => ({
+      itemId: b.itemId,
+      blockedRange: parsePostgresDaterange(b.blockedRange),
+      isActive: true,
+    }))
+
+    const availability = checkSetRangeAvailability(
+      componentItems.map((i) => i.id),
+      pickupDate,
+      returnDate,
+      parsedBookings,
+      bufferBefore,
+      bufferAfter
+    )
+
+    return {
+      isAvailable: availability.isAvailable,
+      conflictingItemIds: availability.conflictingItemIds,
+      reason: availability.isAvailable ? undefined : 'Component item booking conflict',
+    }
+  },
+
   async createRental(input: CreateRentalInput): Promise<Rental> {
-    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
+    const isOffline = isNavigatorOffline()
     const blockedRange = toPostgresDaterange(
       computeBlockedRange(input.pickup_date, input.return_date, 0, 1)
     )
     const rentalIdempotencyKey = generateUuid()
 
-    const resolvedItems =
+    let resolvedItems =
       input.items && Array.isArray(input.items) && input.items.length > 0
         ? input.items
         : ((input as any).item_ids || []).map((id: string) => ({
@@ -222,6 +383,40 @@ export const rentalsDal = {
             pieces_out: 1,
             condition_out: 'good' as const,
           }))
+
+    if (input.set_id) {
+      const targetSet = await setsDal.getSetById(input.set_id)
+      if (!targetSet || targetSet.deleted_at) {
+        throw new Error(`Set ${input.set_id} does not exist or has been deleted.`)
+      }
+      const setItems = targetSet.items || []
+      const damagedSetItem = setItems.find((i) => i.status === 'damaged')
+      if (damagedSetItem) {
+        throw new Error(
+          `Set rental rejected: Component item ${damagedSetItem.code} in set ${targetSet.code} is damaged.`
+        )
+      }
+      if (resolvedItems.length === 0) {
+        resolvedItems = setItems.map((it) => ({
+          item_id: it.id,
+          pieces_out: it.pieces_count || 1,
+          condition_out: 'good' as const,
+          photo_out_url: it.photo_url || undefined,
+        }))
+      }
+      if (resolvedItems.length === 0) {
+        throw new Error(`Set ${targetSet.code} has no component items.`)
+      }
+    }
+
+    for (const ri of resolvedItems) {
+      const itemRecord = await itemsDal.getItemById(ri.item_id)
+      if (itemRecord?.status === 'damaged') {
+        throw new Error(
+          `Rental Rejected: Item ${itemRecord.code} is permanently damaged and cannot be rented.`
+        )
+      }
+    }
 
     if (isSupabaseConfigured() && !isOffline) {
       try {
@@ -231,6 +426,7 @@ export const rentalsDal = {
           .insert([
             {
               customer_id: input.customer_id,
+              ...(input.set_id ? { set_id: input.set_id } : {}),
               pickup_date: input.pickup_date,
               return_date: input.return_date,
               rental_fee: input.rental_fee,
@@ -251,6 +447,7 @@ export const rentalsDal = {
         const rentalItemsPayload = resolvedItems.map((item: any) => ({
           rental_id: rentalId,
           item_id: item.item_id,
+          ...(input.set_id ? { set_id: input.set_id } : {}),
           pieces_out: item.pieces_out,
           condition_out: item.condition_out || 'good',
           photo_out_url: item.photo_out_url || null,
@@ -265,7 +462,7 @@ export const rentalsDal = {
 
         // 3. Insert advance payment record if advance_paid > 0
         if (input.advance_paid > 0) {
-          const paymentIdempotencyKey = generateUuid()
+          const paymentIdempotencyKey = `${rentalIdempotencyKey}-adv`
           const { error: payError } = await supabase
             .from('payments')
             .insert([
@@ -283,14 +480,7 @@ export const rentalsDal = {
         const completeRental = await this.getRentalById(rentalId)
         return completeRental || (rentalData as Rental)
       } catch (err: any) {
-        // Re-throw exclusion constraint violations immediately so the UI can notify user of booking overlap
-        if (
-          err?.code === '23P01' || 
-          err?.code === '23505' || 
-          err?.code?.startsWith('23') || 
-          err?.message?.includes('exclusion') || 
-          err?.message?.includes('violates')
-        ) {
+        if (isConstraintOrValidationError(err)) {
           throw err
         }
         console.warn('[rentalsDal] Server createRental failed, queuing offline operation:', err)
@@ -299,25 +489,34 @@ export const rentalsDal = {
 
     // Offline Queue Fallback
     const tempRentalId = generateUuid()
+    const dependencies = await findQueuedCreateOperationIds([
+      { type: 'CREATE_CUSTOMER', tempId: input.customer_id },
+      ...(input.set_id ? [{ type: 'CREATE_SET' as const, tempId: input.set_id }] : []),
+      ...resolvedItems.map((it: any) => ({ type: 'CREATE_ITEM' as const, tempId: it.item_id })),
+    ])
+
     await enqueueOperation({
       type: 'CREATE_RENTAL',
+      idempotency_key: rentalIdempotencyKey,
+      dependencies,
       payload: {
         temp_id: tempRentalId,
-        idempotency_key: rentalIdempotencyKey,
         customer_id: input.customer_id,
+        ...(input.set_id ? { set_id: input.set_id } : {}),
         pickup_date: input.pickup_date,
         return_date: input.return_date,
         rental_fee: input.rental_fee,
         advance_paid: input.advance_paid,
         deposit_amount: 0,
         notes: input.notes,
-        items: input.items,
+        items: resolvedItems,
       },
     })
 
     const optimisticRental: Rental = {
       id: tempRentalId,
       customer_id: input.customer_id,
+      set_id: input.set_id || null,
       pickup_date: input.pickup_date,
       return_date: input.return_date,
       rental_fee: input.rental_fee,
@@ -351,20 +550,39 @@ export const rentalsDal = {
                 amount: input.advance_paid,
                 paid_at: new Date().toISOString(),
                 payment_method: 'cash',
-                idempotency_key: generateUuid(),
+                idempotency_key: `${rentalIdempotencyKey}-adv`,
               },
             ]
           : [],
     }
 
-    const cached = await getCachedRentals()
-    await setCachedRentals([optimisticRental, ...cached])
-    localRentalsStore.unshift(optimisticRental)
-    return optimisticRental
+    const [hydratedRental] = await hydrateRentalsWithRelations([optimisticRental])
+    await updateCachedRentals((curr) => [
+      hydratedRental,
+      ...curr.filter((r) => r.id !== tempRentalId),
+    ])
+    localRentalsStore.unshift(hydratedRental)
+    return hydratedRental
   },
 
   async completeReturn(input: ReturnRentalInput): Promise<void> {
+    if (
+      typeof input.balance_paid !== 'number' ||
+      !Number.isFinite(input.balance_paid) ||
+      input.balance_paid < 0
+    ) {
+      throw new Error('Invalid return balance_paid amount')
+    }
+    if (
+      typeof input.damage_fee !== 'number' ||
+      !Number.isFinite(input.damage_fee) ||
+      input.damage_fee < 0
+    ) {
+      throw new Error('Invalid return damage_fee amount')
+    }
+
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
+    const returnIdempotencyKey = generateUuid()
 
     if (isSupabaseConfigured() && !isOffline) {
       try {
@@ -423,12 +641,24 @@ export const rentalsDal = {
 
         // 3. Record balance payment
         if (input.balance_paid > 0) {
-          await this.recordPayment(input.rental_id, 'balance', input.balance_paid)
+          await this.recordPayment(
+            input.rental_id,
+            'balance',
+            input.balance_paid,
+            undefined,
+            `${returnIdempotencyKey}-bal`
+          )
         }
 
         // 4. Record damage fee payment
         if (input.damage_fee > 0) {
-          await this.recordPayment(input.rental_id, 'damage_fee', input.damage_fee)
+          await this.recordPayment(
+            input.rental_id,
+            'damage_fee',
+            input.damage_fee,
+            undefined,
+            `${returnIdempotencyKey}-dmg`
+          )
         }
 
         const updated = await this.getRentalById(input.rental_id)
@@ -443,8 +673,14 @@ export const rentalsDal = {
     }
 
     // Offline Queue Fallback
+    const returnDependencies = await findQueuedCreateOperationIds([
+      { type: 'CREATE_RENTAL', tempId: input.rental_id },
+      ...input.items.map((it) => ({ type: 'CREATE_ITEM' as const, tempId: it.item_id })),
+    ])
     await enqueueOperation({
       type: 'RETURN_RENTAL',
+      idempotency_key: returnIdempotencyKey,
+      dependencies: returnDependencies,
       payload: {
         rental_id: input.rental_id,
         actual_return_date: input.actual_return_date,
@@ -454,13 +690,13 @@ export const rentalsDal = {
       },
     })
 
-    const cached = await getCachedRentals()
-    const target = cached.find((r) => r.id === input.rental_id)
-    if (target) {
-      target.status = 'returned'
-      target.actual_return_date = input.actual_return_date
-      await setCachedRentals(cached)
-    }
+    await updateCachedRentals((curr) =>
+      curr.map((r) =>
+        r.id === input.rental_id
+          ? { ...r, status: 'returned', actual_return_date: input.actual_return_date }
+          : r
+      )
+    )
 
     const localTarget = localRentalsStore.find((r) => r.id === input.rental_id)
     if (localTarget) {
@@ -493,6 +729,9 @@ export const rentalsDal = {
     notes?: string,
     customIdempotencyKey?: string
   ): Promise<Payment> {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Payment amount must be a positive finite number')
+    }
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
     const idempotencyKey = customIdempotencyKey || generateUuid()
 
@@ -527,14 +766,18 @@ export const rentalsDal = {
     }
 
     // Offline Queue Fallback
+    const paymentDependencies = await findQueuedCreateOperationIds([
+      { type: 'CREATE_RENTAL', tempId: rentalId },
+    ])
     await enqueueOperation({
       type: 'CREATE_PAYMENT',
+      idempotency_key: idempotencyKey,
+      dependencies: paymentDependencies,
       payload: {
         rental_id: rentalId,
         type,
         amount,
         payment_method: 'cash',
-        idempotency_key: idempotencyKey,
         notes,
       },
     })
@@ -559,15 +802,65 @@ export const rentalsDal = {
   },
 
   async updateRentalStatus(id: string, status: RentalStatus): Promise<void> {
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('rentals')
-        .update({ status })
-        .eq('id', id)
-      if (error) throw error
-      const cached = await getCachedRentals()
-      await setCachedRentals(cached.map((r) => (r.id === id ? { ...r, status } : r)))
+    const existing = await this.getRentalById(id)
+    if (existing) {
+      validateRentalStatusTransition(existing.status, status)
+      if (existing.status === status) {
+        return
+      }
+    }
+
+    if (
+      await hasActiveQueuedOperation(
+        (op) =>
+          op.type === 'UPDATE_RENTAL_STATUS' &&
+          op.payload?.rental_id === id &&
+          op.payload?.status === status
+      )
+    ) {
       return
+    }
+
+    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+      try {
+        const { error } = await supabase
+          .from('rentals')
+          .update({ status })
+          .eq('id', id)
+        if (error) throw error
+        await updateCachedRentals((curr) =>
+          curr.map((r) => (r.id === id ? { ...r, status } : r))
+        )
+        const target = localRentalsStore.find((r) => r.id === id)
+        if (target) {
+          target.status = status
+        }
+        return
+      } catch (err: any) {
+        if (isConstraintOrValidationError(err)) {
+          throw err
+        }
+        console.warn('[rentalsDal] Server updateRentalStatus failed, queuing offline:', err)
+      }
+    }
+
+    if (isBrowserIndexedDBAvailable()) {
+      const dependencies = await findQueuedCreateOperationIds([
+        { type: 'CREATE_RENTAL', tempId: id },
+      ])
+      await enqueueOperation({
+        type: 'UPDATE_RENTAL_STATUS',
+        idempotency_key: generateUUID(),
+        dependencies,
+        payload: {
+          rental_id: id,
+          status,
+          updated_at: new Date().toISOString(),
+        },
+      })
+      await updateCachedRentals((curr) =>
+        curr.map((r) => (r.id === id ? { ...r, status } : r))
+      )
     }
 
     const target = localRentalsStore.find((r) => r.id === id)

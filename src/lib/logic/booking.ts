@@ -109,3 +109,50 @@ export function checkItemAvailability(
 
   return { isAvailable: true }
 }
+
+/**
+ * Checks whether all component items of a jewelry set are free during the requested dates.
+ * Enforces whole-set vs individual-item exclusivity on client/offline availability checks.
+ */
+export function checkSetAvailability(
+  componentItemIds: string[],
+  requestedPickup: string,
+  requestedReturn: string,
+  existingActiveBookings: {
+    itemId: string
+    blockedRange: DateRange
+    isActive: boolean
+  }[],
+  bufferBefore = 0,
+  bufferAfter = 1
+): { isAvailable: boolean; conflictingItemIds: string[]; conflict?: DateRange } {
+  if (componentItemIds.length === 0) {
+    return { isAvailable: false, conflictingItemIds: [] }
+  }
+
+  const conflictingItemIds: string[] = []
+  let firstConflict: DateRange | undefined
+
+  for (const itemId of componentItemIds) {
+    const res = checkItemAvailability(
+      itemId,
+      requestedPickup,
+      requestedReturn,
+      existingActiveBookings,
+      bufferBefore,
+      bufferAfter
+    )
+    if (!res.isAvailable) {
+      conflictingItemIds.push(itemId)
+      if (!firstConflict) {
+        firstConflict = res.conflict
+      }
+    }
+  }
+
+  return {
+    isAvailable: conflictingItemIds.length === 0,
+    conflictingItemIds,
+    conflict: firstConflict,
+  }
+}
