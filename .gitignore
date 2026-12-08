@@ -30,6 +30,8 @@ yarn-error.log*
 # database backups & scratch
 /backups/
 /scratch/
+/logs/
+supabase/.temp/
 *.dump
 /backups/**/*.sql
 

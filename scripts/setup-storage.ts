@@ -1,8 +1,9 @@
 import { Client } from 'pg'
+import { requireDatabaseUrl } from './env-loader'
 
 async function setupStorage() {
   console.log('--- SETTING UP SUPABASE STORAGE BUCKETS ---')
-  const client = new Client('postgresql://supabase_admin:postgres@127.0.0.1:55422/postgres')
+  const client = new Client(requireDatabaseUrl())
   await client.connect()
 
   const buckets = [

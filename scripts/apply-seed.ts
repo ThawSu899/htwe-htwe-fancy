@@ -1,13 +1,14 @@
 import { Client } from 'pg'
 import * as fs from 'fs'
 import * as path from 'path'
+import { requireDatabaseUrl } from './env-loader'
 
 async function main() {
   console.log('--- APPLYING SEED DATA TO LOCAL POSTGRESQL ---')
   const seedPath = path.resolve(__dirname, '../supabase/seed/seed.sql')
   const seedSql = fs.readFileSync(seedPath, 'utf8')
 
-  const client = new Client('postgresql://postgres:postgres@127.0.0.1:55422/postgres')
+  const client = new Client(requireDatabaseUrl())
   await client.connect()
 
   try {

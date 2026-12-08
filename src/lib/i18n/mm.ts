@@ -72,10 +72,12 @@ export const mm = {
 
   // Statuses
   itemStatus: {
+    available: 'ငှားရန်ရနိုင်သော',
     in_shop: 'ဆိုင်တွင်းရှိ',
     rented: 'ငှားထားဆဲ',
     cleaning: 'သန့်စင်ဆဲ',
     repair: 'ပြင်ဆင်ဆဲ',
+    damaged: 'ပျက်စီးစာရင်း',
   },
 
   rentalStatus: {
@@ -83,6 +85,7 @@ export const mm = {
     picked_up: 'ပစ္စည်းထုတ်ယူသွားပြီ',
     returned: 'ပြန်လည်အပ်နှံပြီး',
     cancelled: 'ပယ်ဖျက်ပြီး',
+    pending_conflict: 'ပဋိပက္ခစောင့်ဆိုင်းဆဲ',
   },
 
   condition: {

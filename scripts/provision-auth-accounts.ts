@@ -1,12 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireSupabaseApiConfig } from './env-loader'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:55421'
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-
-if (!serviceRoleKey) {
-  console.error('SUPABASE_SERVICE_ROLE_KEY is required.')
-  process.exit(1)
-}
+const { supabaseUrl, serviceRoleKey } = requireSupabaseApiConfig({ requireServiceRole: true })
 
 const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: {

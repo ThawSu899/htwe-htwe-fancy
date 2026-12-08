@@ -88,7 +88,7 @@ async function runSecurityTests() {
     console.error('❌ ERROR: DATABASE_URL environment variable is NOT set.')
     console.error('This test suite requires a real PostgreSQL / Supabase connection.\n')
     console.error('Example PowerShell command:')
-    console.error('  $env:DATABASE_URL="postgresql://postgres.xxx:password@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"')
+    console.error('  $env:DATABASE_URL="postgresql://postgres.xxx:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"')
     console.error('  npm run test:security\n')
     process.exitCode = 1
     return

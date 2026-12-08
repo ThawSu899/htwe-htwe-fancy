@@ -1,7 +1,8 @@
 import { Client } from 'pg'
+import { requireDatabaseUrl } from './env-loader'
 
 async function inspect() {
-  const c = new Client('postgresql://postgres:postgres@127.0.0.1:55422/postgres')
+  const c = new Client(requireDatabaseUrl())
   await c.connect()
   const tables = ['items', 'sets', 'set_items', 'rentals', 'rental_items', 'payments', 'customers']
   for (const t of tables) {

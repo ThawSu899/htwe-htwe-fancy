@@ -4,6 +4,7 @@ import { AppProvider } from '@/context/AppContext'
 import { Header } from '@/components/Header'
 import { BottomNav } from '@/components/BottomNav'
 import { DemoBanner } from '@/components/DemoBanner'
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
 
 export const metadata: Metadata = {
   title: 'ထွေးထွေး ရတနာ အငှားဆိုင် - Htwe Htwe Jewelry Rental Manager',
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#d97706',
+  themeColor: '#E6B800',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -32,6 +33,7 @@ export default function RootLayout({
   return (
     <html lang="my">
       <body className="min-h-screen flex flex-col font-myanmar bg-[#faf8f5] text-stone-900 pb-20">
+        <ServiceWorkerRegister />
         <DemoBanner />
         <AppProvider>
           <Header />

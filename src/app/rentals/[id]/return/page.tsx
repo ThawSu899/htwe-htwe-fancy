@@ -14,10 +14,8 @@ import { format } from 'date-fns'
 import {
   RotateCcw,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  ShieldAlert,
   Coins,
+  AlertCircle,
 } from 'lucide-react'
 
 export default function ReturnFlowPage() {
@@ -37,6 +35,7 @@ export default function ReturnFlowPage() {
   const [inspections, setInspections] = useState<
     {
       rental_item_id: string
+      item_id: string
       pieces_out: number
       pieces_in: number
       condition_in: ItemCondition
@@ -48,7 +47,6 @@ export default function ReturnFlowPage() {
   >([])
 
   // Financial overrides
-  const [customLateFee, setCustomLateFee] = useState<number | null>(null)
   const [damageFee, setDamageFee] = useState<number>(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -62,6 +60,7 @@ export default function ReturnFlowPage() {
           // Initialize inspections
           const initial = (data.rental_items || []).map((ri) => ({
             rental_item_id: ri.id,
+            item_id: ri.item_id,
             pieces_out: ri.pieces_out,
             pieces_in: ri.pieces_out, // default to all pieces
             condition_in: 'good' as ItemCondition,
@@ -93,17 +92,12 @@ export default function ReturnFlowPage() {
     .reduce((sum, p) => sum + Number(p.amount), 0)
   const unpaidRentalBalance = Math.max(0, rental.rental_fee - totalPaidBeforeReturn)
 
-  // Auto-calculated late fee
-  const combinedDailyLateFee = (rental.rental_items || []).reduce(
-    (sum, ri) => sum + (Number(ri.item?.late_fee_per_day) || 5000),
-    0
-  )
+  // Auto-calculated overdue days (Late fee is strictly 0 MMK in Phase 5.7+)
   const autoLateResult = calculateLateFee(
     rental.return_date,
     actualReturnDate,
-    combinedDailyLateFee
+    0
   )
-  const finalLateFee = customLateFee !== null ? customLateFee : autoLateResult.lateFee
 
   // Mismatch & Condition Warnings
   const inspectionWarnings: string[] = []
@@ -129,12 +123,8 @@ export default function ReturnFlowPage() {
     return sum
   }, 0)
 
-  // Deposit Settlement Math
-  // Deposit held = rental.deposit_amount
-  // Deductions = unpaidRentalBalance + finalLateFee + damageFee
-  const totalDeductions = unpaidRentalBalance + finalLateFee + damageFee
-  const netDepositRefund = Math.max(0, rental.deposit_amount - totalDeductions)
-  const extraPaymentRequired = Math.max(0, totalDeductions - rental.deposit_amount)
+  // Total cash payable at return = remaining rental balance + damage fee
+  const totalPayableCash = unpaidRentalBalance + damageFee
 
   const handleCompleteReturn = async () => {
     setIsSubmitting(true)
@@ -144,16 +134,21 @@ export default function ReturnFlowPage() {
         actual_return_date: actualReturnDate,
         items: inspections.map((i) => ({
           rental_item_id: i.rental_item_id,
+          item_id: i.item_id,
           pieces_in: i.pieces_in,
           condition_in: i.condition_in,
           condition_note: i.condition_note || undefined,
           photo_in_url: i.photo_in_url || undefined,
         })),
-        late_fee: finalLateFee,
+        late_fee: 0, // Never bill late fees
         damage_fee: damageFee,
-        deposit_refund_amount: netDepositRefund,
+        deposit_refund_amount: 0, // No deposits
         balance_paid: unpaidRentalBalance,
       })
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        alert('အော့ဖ်လိုင်း ပြန်အပ်မှု အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။')
+      }
 
       router.push('/')
     } catch (err: any) {
@@ -208,11 +203,15 @@ export default function ReturnFlowPage() {
 
         {(rental.rental_items || []).map((ri, idx) => {
           const currentInsp = inspections[idx] || {
+            rental_item_id: ri.id,
+            item_id: ri.item_id,
             pieces_out: ri.pieces_out,
             pieces_in: ri.pieces_out,
             condition_in: 'good' as ItemCondition,
             condition_note: '',
             photo_in_url: '',
+            item_code: ri.item?.code || 'ပစ္စည်း',
+            purchase_price: 0,
           }
 
           const hasItemMismatch = currentInsp.pieces_in < ri.pieces_out
@@ -282,11 +281,18 @@ export default function ReturnFlowPage() {
                   >
                     <option value="good">{mm.condition.good}</option>
                     <option value="minor_damage">{mm.condition.minor_damage}</option>
-                    <option value="damaged">{mm.condition.damaged}</option>
+                    <option value="damaged">{mm.condition.damaged} (Permanent)</option>
                     <option value="missing">{mm.condition.missing}</option>
                   </select>
                 </div>
               </div>
+
+              {currentInsp.condition_in === 'damaged' && (
+                <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-[11px] text-red-800 font-myanmar flex items-center space-x-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                  <span>သတိပြုရန်: ဤပစ္စည်းအား &apos;damaged&apos; သတ်မှတ်ပါက ပျက်စီးစာရင်းသို့ အပြီးတိုင် ရောက်ရှိသွားမည်ဖြစ်ပါသည်။</span>
+                </div>
+              )}
 
               {/* Side-by-side Photo Inspection */}
               <SideBySidePhoto
@@ -318,50 +324,44 @@ export default function ReturnFlowPage() {
         })}
       </div>
 
-      {/* Financial Deductions & Late Fee Section */}
+      {/* Return Settlement Section (Cash Only, No Late Fee, No Deposits) */}
       <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm space-y-3 text-xs">
-        <h3 className="text-sm font-bold text-stone-900 font-myanmar flex items-center space-x-1">
-          <Coins className="w-4 h-4 text-amber-600" />
-          <span>ငွေပေးချေမှုနှင့် စပေါ်ငွေ ရှင်းတမ်း</span>
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-stone-900 font-myanmar flex items-center space-x-1">
+            <Coins className="w-4 h-4 text-amber-600" />
+            <span>ငွေပေးချေမှု ရှင်းတမ်း</span>
+          </h3>
+          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold font-myanmar">
+            ငွေသားသီးသန့် (Cash Only)
+          </span>
+        </div>
 
-        {/* Days Late & Late Fee */}
-        <div className="bg-stone-50 p-3 rounded-xl space-y-2 border border-stone-200">
-          <div className="flex justify-between font-myanmar">
+        {/* Days Late Display */}
+        <div className="bg-stone-50 p-3 rounded-xl space-y-1 border border-stone-200 font-myanmar">
+          <div className="flex justify-between">
             <span className="text-stone-600">ရက်ကျော်လွန်မှု:</span>
             <span
               className={`font-bold ${
-                autoLateResult.daysLate > 0 ? 'text-red-600 font-sans' : 'text-stone-700'
+                autoLateResult.daysLate > 0 ? 'text-amber-800 font-sans' : 'text-stone-700'
               }`}
             >
               {formatNumber(autoLateResult.daysLate)} ရက်
             </span>
           </div>
-
-          <div className="flex justify-between items-center font-myanmar">
-            <span className="text-stone-600">ကျသင့်ဒဏ်ကြေး:</span>
-            <div className="flex items-center space-x-1">
-              <input
-                type="number"
-                min="0"
-                step="500"
-                value={finalLateFee}
-                onChange={(e) => setCustomLateFee(parseFloat(e.target.value) || 0)}
-                className="w-28 p-1.5 border rounded text-right font-sans font-bold text-red-700"
-              />
-              <span>ကျပ်</span>
-            </div>
+          <div className="flex justify-between text-stone-500 text-[11px]">
+            <span>ရက်ကျော်ဒဏ်ကြေး:</span>
+            <span className="font-semibold text-stone-600">၀ ကျပ် (ကောက်ခံခြင်းမရှိပါ)</span>
           </div>
         </div>
 
-        {/* Damage Fee Deduction */}
+        {/* Optional Damage Fee */}
         <div className="bg-stone-50 p-3 rounded-xl space-y-2 border border-stone-200">
           <div className="flex justify-between items-center font-myanmar">
             <div>
               <span className="font-semibold text-stone-800">
-                {mm.returnFlow.damageFeeDue}:
+                {mm.returnFlow.damageFeeDue} (ငွေသား):
               </span>
-              {suggestedCompensation > 0 && userRole === 'owner' && (
+              {suggestedCompensation > 0 && (
                 <p className="text-[10px] text-amber-700">
                   {mm.returnFlow.damageFeeSuggest} {formatCurrency(suggestedCompensation)}
                 </p>
@@ -374,7 +374,7 @@ export default function ReturnFlowPage() {
                 step="1000"
                 value={damageFee}
                 onChange={(e) => setDamageFee(parseFloat(e.target.value) || 0)}
-                className="w-28 p-1.5 border rounded text-right font-sans font-bold text-red-700"
+                className="w-28 p-1.5 border rounded text-right font-sans font-bold text-red-700 bg-white"
               />
               <span>ကျပ်</span>
             </div>
@@ -383,43 +383,23 @@ export default function ReturnFlowPage() {
 
         {/* Settlement Summary */}
         <div className="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 space-y-2 font-myanmar">
-          <div className="flex justify-between text-stone-700">
-            <span>{mm.returnFlow.depositHeldTotal}:</span>
-            <span className="font-bold font-sans">
-              {formatCurrency(rental.deposit_amount)}
-            </span>
-          </div>
-
-          <div className="flex justify-between text-stone-600 text-[11px]">
+          <div className="flex justify-between text-stone-600 text-xs">
             <span>ငှားရမ်းခကျန်ငွေ:</span>
-            <span>{formatCurrency(unpaidRentalBalance)}</span>
+            <span className="font-bold text-stone-800">{formatCurrency(unpaidRentalBalance)}</span>
           </div>
 
-          <div className="flex justify-between text-red-700 text-[11px]">
-            <span>ဒဏ်ကြေး + လျော်ကြေး ဖြတ်တောက်ငွေ:</span>
-            <span>{formatCurrency(finalLateFee + damageFee)}</span>
-          </div>
+          {damageFee > 0 && (
+            <div className="flex justify-between text-red-700 text-xs">
+              <span>ပျက်စီး/ပျောက်ဆုံး လျော်ကြေး:</span>
+              <span className="font-bold">{formatCurrency(damageFee)}</span>
+            </div>
+          )}
 
           <div className="border-t border-amber-300 pt-2 flex justify-between text-sm font-bold">
-            {extraPaymentRequired > 0 ? (
-              <>
-                <span className="text-red-700">
-                  {mm.returnFlow.extraPaymentRequired}:
-                </span>
-                <span className="text-red-700 font-sans">
-                  {formatCurrency(extraPaymentRequired)}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="text-emerald-900">
-                  {mm.returnFlow.netDepositRefund}:
-                </span>
-                <span className="text-emerald-800 font-sans">
-                  {formatCurrency(netDepositRefund)}
-                </span>
-              </>
-            )}
+            <span className="text-stone-900">အပ်ချိန် ပေးချေရမည့် စုစုပေါင်းငွေသား:</span>
+            <span className="text-amber-950 font-sans text-base">
+              {formatCurrency(totalPayableCash)}
+            </span>
           </div>
         </div>
       </div>

@@ -9,11 +9,12 @@ export interface LateFeeResult {
 /**
  * Calculates late days and fee based on scheduled return date vs actual return date.
  * If actual return date is on or before return date, days late is 0 and fee is 0.
+ * In Phase 5.7+, late fee is ALWAYS strictly 0 MMK (never billed).
  */
 export function calculateLateFee(
   scheduledReturnDate: string, // YYYY-MM-DD
   actualOrCurrentDate: string,  // YYYY-MM-DD
-  lateFeePerDay: number
+  _lateFeePerDay: number = 0
 ): LateFeeResult {
   const scheduled = parseISO(scheduledReturnDate)
   const actual = parseISO(actualOrCurrentDate)
@@ -28,27 +29,28 @@ export function calculateLateFee(
     }
   }
 
-  const fee = diffDays * Math.max(0, lateFeePerDay)
+  // Phase 5.7+: Overdue days are tracked accurately, late fee is ALWAYS 0 MMK
   return {
     daysLate: diffDays,
-    lateFee: fee,
+    lateFee: 0,
     isOverdue: true,
   }
 }
 
 /**
  * Calculates total late fee for multiple items in a rental.
+ * In Phase 5.7+, late fee is ALWAYS strictly 0 MMK.
  */
 export function calculateRentalLateFee(
   scheduledReturnDate: string,
   actualOrCurrentDate: string,
-  items: { late_fee_per_day: number }[]
+  _items: { late_fee_per_day?: number }[] = []
 ): LateFeeResult {
   const scheduled = parseISO(scheduledReturnDate)
   const actual = parseISO(actualOrCurrentDate)
 
   const diffDays = differenceInCalendarDays(actual, scheduled)
-  if (diffDays <= 0 || items.length === 0) {
+  if (diffDays <= 0) {
     return {
       daysLate: 0,
       lateFee: 0,
@@ -56,13 +58,9 @@ export function calculateRentalLateFee(
     }
   }
 
-  const combinedDailyLateFee = items.reduce(
-    (sum, item) => sum + Math.max(0, item.late_fee_per_day),
-    0
-  )
   return {
     daysLate: diffDays,
-    lateFee: diffDays * combinedDailyLateFee,
+    lateFee: 0,
     isOverdue: true,
   }
 }

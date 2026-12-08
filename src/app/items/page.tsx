@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
@@ -12,13 +14,14 @@ import {
   Plus,
   Copy,
   Upload,
-  Filter,
   Gem,
   Lock,
   Edit2,
   Trash2,
-  Check,
+  RotateCcw,
+  AlertTriangle,
   X,
+  BarChart3,
 } from 'lucide-react'
 
 export default function ItemsPage() {
@@ -26,7 +29,10 @@ export default function ItemsPage() {
   const [items, setItems] = useState<(Item | ItemStaffView)[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
+  const [showDeleted, setShowDeleted] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const pageSize = 24
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -40,25 +46,24 @@ export default function ItemsPage() {
   const [formSetGroup, setFormSetGroup] = useState('')
   const [formPiecesCount, setFormPiecesCount] = useState(1)
   const [formDailyRentPrice, setFormDailyRentPrice] = useState(10000)
-  const [formLateFeePerDay, setFormLateFeePerDay] = useState(3000)
   const [formPurchasePrice, setFormPurchasePrice] = useState(100000)
-  const [formStatus, setFormStatus] = useState<ItemStatus>('in_shop')
+  const [formStatus, setFormStatus] = useState<ItemStatus>('available')
   const [formNotes, setFormNotes] = useState('')
   const [formPhotoUrl, setFormPhotoUrl] = useState('')
 
-  const loadItems = async () => {
+  const loadItems = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await itemsDal.getItems(userRole)
+      const data = await itemsDal.getItems(userRole, showDeleted)
       setItems(data)
     } finally {
       setLoading(false)
     }
-  }
+  }, [userRole, showDeleted])
 
   useEffect(() => {
     loadItems()
-  }, [userRole])
+  }, [loadItems])
 
   const openAddModal = () => {
     setEditingItem(null)
@@ -67,9 +72,8 @@ export default function ItemsPage() {
     setFormSetGroup('')
     setFormPiecesCount(1)
     setFormDailyRentPrice(10000)
-    setFormLateFeePerDay(3000)
     setFormPurchasePrice(100000)
-    setFormStatus('in_shop')
+    setFormStatus('available')
     setFormNotes('')
     setFormPhotoUrl('')
     setIsModalOpen(true)
@@ -82,7 +86,6 @@ export default function ItemsPage() {
     setFormSetGroup(item.set_group || '')
     setFormPiecesCount(item.pieces_count)
     setFormDailyRentPrice(item.daily_rent_price)
-    setFormLateFeePerDay(item.late_fee_per_day)
     setFormPurchasePrice('purchase_price' in item ? (item as Item).purchase_price : 0)
     setFormStatus(item.status)
     setFormNotes(item.notes || '')
@@ -94,26 +97,35 @@ export default function ItemsPage() {
     e.preventDefault()
     if (!formCode || !formName) return
 
-    const payload = {
+    const payload: any = {
       code: formCode.trim().toUpperCase(),
       name: formName.trim(),
       set_group: formSetGroup.trim() || null,
       pieces_count: Math.max(1, Number(formPiecesCount)),
-      daily_rent_price: Number(formDailyRentPrice),
-      late_fee_per_day: Number(formLateFeePerDay),
-      purchase_price: userRole === 'owner' ? Number(formPurchasePrice) : 0,
+      late_fee_per_day: 0, // Strictly 0 in Phase 5.7+
       status: formStatus,
       photo_url: formPhotoUrl.trim() || null,
       notes: formNotes.trim() || null,
     }
 
-    if (editingItem) {
-      await itemsDal.updateItem(editingItem.id, payload)
-    } else {
-      await itemsDal.createItem(payload)
+    payload.daily_rent_price = Number(formDailyRentPrice)
+    payload.purchase_price = Number(formPurchasePrice)
+
+    try {
+      if (editingItem) {
+        await itemsDal.updateItem(editingItem.id, payload, 'owner')
+      } else {
+        await itemsDal.createItem({
+          ...payload,
+          daily_rent_price: Number(formDailyRentPrice),
+          purchase_price: Number(formPurchasePrice),
+        })
+      }
+      setIsModalOpen(false)
+      await loadItems()
+    } catch (err: any) {
+      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
     }
-    setIsModalOpen(false)
-    await loadItems()
   }
 
   const handleDuplicate = async (id: string) => {
@@ -124,6 +136,13 @@ export default function ItemsPage() {
   const handleDelete = async (id: string) => {
     if (confirm('ဤပစ္စည်းကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?')) {
       await itemsDal.softDeleteItem(id)
+      await loadItems()
+    }
+  }
+
+  const handleRestore = async (id: string) => {
+    if (confirm('ဤပစ္စည်းကို စာရင်းထဲသို့ ပြန်လည်ထည့်သွင်းရန် သေချာပါသလား?')) {
+      await itemsDal.restoreItem(id)
       await loadItems()
     }
   }
@@ -139,9 +158,9 @@ export default function ItemsPage() {
       set_group: r.set_group || null,
       pieces_count: Math.max(1, parseInt(r.pieces_count, 10) || 1),
       daily_rent_price: parseFloat(r.daily_rent_price) || 10000,
-      late_fee_per_day: parseFloat(r.late_fee_per_day) || 3000,
+      late_fee_per_day: 0, // Strictly 0
       purchase_price: parseFloat(r.purchase_price) || 0,
-      status: (r.status as ItemStatus) || 'in_shop',
+      status: (r.status as ItemStatus) || 'available',
       notes: r.notes || null,
       photo_url: r.photo_url || null,
     }))
@@ -162,6 +181,18 @@ export default function ItemsPage() {
     return matchesSearch && matchesStatus
   })
 
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, selectedStatus])
+
+  const totalPages = Math.ceil(filteredItems.length / pageSize) || 1
+  const paginatedItems = filteredItems.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  )
+
+  const isEditingDamaged = editingItem?.status === 'damaged'
+
   return (
     <div className="space-y-4 pb-6">
       {/* Top Header */}
@@ -171,10 +202,31 @@ export default function ItemsPage() {
             {mm.items.title}
           </h2>
           <p className="text-xs text-stone-500 font-myanmar">
-            စုစုပေါင်း: {formatNumber(items.length)} မျိုး
+            စုစုပေါင်း: {formatNumber(items.length)} မျိုး {showDeleted && '(ဖျက်ထားသော စာရင်းများ)'}
           </p>
         </div>
-        <div className="flex space-x-2">
+        <div className="flex items-center space-x-2">
+          <Link
+            href="/items/analytics"
+            className="px-2.5 py-1.5 border border-amber-900/40 rounded-xl text-xs font-bold bg-stone-900 text-amber-300 hover:bg-stone-800 flex items-center space-x-1.5 active:scale-95 transition shadow-sm font-myanmar"
+            title="ရတနာ စာရင်းအင်းနှင့် စျေးနှုန်းသုံးသပ်ချက်"
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">စျေးနှုန်းနှင့် စာရင်းအင်း</span>
+          </Link>
+          <button
+            onClick={() => setShowDeleted(!showDeleted)}
+            className={`px-2.5 py-1.5 border rounded-xl text-xs font-semibold flex items-center space-x-1 active:scale-95 transition ${
+              showDeleted
+                ? 'bg-amber-100 border-amber-400 text-amber-900'
+                : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-50'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="font-myanmar hidden sm:inline">
+              {showDeleted ? 'ပုံမှန်စာရင်း' : 'ဖျက်ထားသည်များ'}
+            </span>
+          </button>
           <button
             onClick={() => setIsCsvModalOpen(true)}
             className="px-2.5 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1 active:scale-95 transition"
@@ -210,8 +262,10 @@ export default function ItemsPage() {
         <div className="flex space-x-1 overflow-x-auto pb-1 text-xs">
           {[
             { id: 'all', label: 'အားလုံး' },
+            { id: 'available', label: 'ငှားရန်ရနိုင်သော' },
             { id: 'in_shop', label: mm.itemStatus.in_shop },
             { id: 'rented', label: mm.itemStatus.rented },
+            { id: 'damaged', label: 'ပျက်စီးစာရင်း' },
             { id: 'cleaning', label: mm.itemStatus.cleaning },
             { id: 'repair', label: mm.itemStatus.repair },
           ].map((pill) => (
@@ -232,22 +286,33 @@ export default function ItemsPage() {
 
       {/* Item List */}
       <div className="grid gap-3">
-        {filteredItems.map((item) => {
+        {paginatedItems.map((item) => {
           const isOwner = userRole === 'owner'
           const hasPurchasePrice = 'purchase_price' in item
+          const isItemDamaged = item.status === 'damaged'
+          const isDeleted = Boolean(item.deleted_at)
 
           return (
             <div
               key={item.id}
-              className="bg-white border border-stone-200 rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2"
+              className={`bg-white border rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 ${
+                isDeleted
+                  ? 'border-dashed border-stone-300 bg-stone-50/70 opacity-80'
+                  : isItemDamaged
+                  ? 'border-red-300 bg-red-50/20'
+                  : 'border-stone-200'
+              }`}
             >
               <div className="flex space-x-3">
                 {/* Photo Thumbnail */}
                 <div className="w-20 h-20 rounded-lg overflow-hidden bg-stone-100 shrink-0 border border-stone-200 flex items-center justify-center">
                   {item.photo_url ? (
-                    <img
+                    <Image
                       src={item.photo_url}
                       alt={item.name}
+                      width={80}
+                      height={80}
+                      unoptimized
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -266,7 +331,14 @@ export default function ItemsPage() {
                         {item.name}
                       </h3>
                     </div>
-                    <ItemStatusBadge status={item.status} />
+                    <div className="flex items-center space-x-1">
+                      {isDeleted && (
+                        <span className="text-[10px] bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded font-myanmar font-semibold">
+                          ဖျက်ထားသည်
+                        </span>
+                      )}
+                      <ItemStatusBadge status={item.status} />
+                    </div>
                   </div>
 
                   <div className="mt-1 flex items-center space-x-2 text-xs text-stone-600 font-myanmar">
@@ -303,35 +375,45 @@ export default function ItemsPage() {
               {/* Action Buttons */}
               <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
                 <span className="text-[11px] text-stone-400 font-myanmar">
-                  ဒဏ်ကြေး: {formatCurrency(item.late_fee_per_day)}/ရက်
+                  {isItemDamaged ? '⚠️ ပျက်စီးပစ္စည်း (Permanent Damaged)' : 'ဒဏ်ကြေး ကောက်ခံခြင်းမရှိပါ'}
                 </span>
 
                 <div className="flex items-center space-x-1.5">
-                  <button
-                    onClick={() => handleDuplicate(item.id)}
-                    className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
-                    title={mm.actions.duplicate}
-                  >
-                    <Copy className="w-3.5 h-3.5 text-amber-700" />
-                    <span className="font-myanmar hidden sm:inline">ပုံတူပွား</span>
-                  </button>
+                  {!isDeleted ? (
+                    <>
+                      <button
+                        onClick={() => handleDuplicate(item.id)}
+                        className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
+                        title={mm.actions.duplicate}
+                      >
+                        <Copy className="w-3.5 h-3.5 text-amber-700" />
+                        <span className="font-myanmar hidden sm:inline">ပုံတူပွား</span>
+                      </button>
 
-                  <button
-                    onClick={() => openEditModal(item)}
-                    className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
-                    title={mm.actions.edit}
-                  >
-                    <Edit2 className="w-3.5 h-3.5 text-blue-600" />
-                    <span className="font-myanmar hidden sm:inline">ပြင်မည်</span>
-                  </button>
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
+                        title={mm.actions.edit}
+                      >
+                        <Edit2 className="w-3.5 h-3.5 text-blue-600" />
+                        <span className="font-myanmar hidden sm:inline">ပြင်မည်</span>
+                      </button>
 
-                  {userRole === 'owner' && (
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        className="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs active:scale-95 transition"
+                        title={mm.actions.delete}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  ) : (
                     <button
-                      onClick={() => handleDelete(item.id)}
-                      className="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs active:scale-95 transition"
-                      title={mm.actions.delete}
+                      onClick={() => handleRestore(item.id)}
+                      className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs flex items-center space-x-1 active:scale-95 transition font-myanmar font-semibold"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>ပြန်လည်ထည့်သွင်းမည်</span>
                     </button>
                   )}
                 </div>
@@ -340,6 +422,31 @@ export default function ItemsPage() {
           )
         })}
       </div>
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-stone-200 shadow-sm text-xs font-myanmar">
+          <span className="text-stone-500">
+            စာမျက်နှာ {formatNumber(currentPage)} / {formatNumber(totalPages)} (စုစုပေါင်း {formatNumber(filteredItems.length)} ခု)
+          </span>
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-myanmar font-medium"
+            >
+              နောက်သို့
+            </button>
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-myanmar font-medium"
+            >
+              ရှေ့သို့
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
@@ -412,60 +519,62 @@ export default function ItemsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-semibold text-stone-700 font-myanmar">
-                    {mm.items.dailyRentPrice} (ကျပ်) *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    required
-                    value={formDailyRentPrice}
-                    onChange={(e) => setFormDailyRentPrice(parseFloat(e.target.value) || 0)}
-                    className="w-full mt-1 p-2 border rounded-lg font-sans font-bold text-amber-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-semibold text-stone-700 font-myanmar">
-                    {mm.items.lateFeePerDay} (ကျပ်) *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    required
-                    value={formLateFeePerDay}
-                    onChange={(e) => setFormLateFeePerDay(parseFloat(e.target.value) || 0)}
-                    className="w-full mt-1 p-2 border rounded-lg font-sans font-bold text-red-800"
-                  />
-                </div>
+              {/* Status Selector & Permanent Damaged Rule */}
+              <div>
+                <label className="font-semibold text-stone-700 font-myanmar block">
+                  အခြေအနေ (Status) *
+                </label>
+                <select
+                  disabled={isEditingDamaged}
+                  value={formStatus}
+                  onChange={(e) => setFormStatus(e.target.value as ItemStatus)}
+                  className={`w-full mt-1 p-2 border rounded-lg font-myanmar text-xs font-semibold ${
+                    isEditingDamaged ? 'bg-stone-100 text-stone-500 cursor-not-allowed' : 'bg-white'
+                  }`}
+                >
+                  <option value="available">ငှားရန်ရနိုင်သော (Available)</option>
+                  <option value="in_shop">{mm.itemStatus.in_shop}</option>
+                  <option value="rented">{mm.itemStatus.rented}</option>
+                  <option value="damaged">ပျက်စီးစာရင်း (Damaged)</option>
+                  <option value="cleaning">{mm.itemStatus.cleaning}</option>
+                  <option value="repair">{mm.itemStatus.repair}</option>
+                </select>
+                {isEditingDamaged && (
+                  <p className="text-[11px] text-red-600 font-myanmar mt-1 flex items-center space-x-1">
+                    <AlertTriangle className="w-3.5 h-3.5 inline text-red-500 shrink-0" />
+                    <span>ဤပစ္စည်းသည် ပျက်စီးစာရင်းသွင်းထားပြီးဖြစ်၍ အခြားအခြေအနေသို့ ပြန်လည်ပြောင်းလဲ၍ မရပါ (Permanent Damaged)။</span>
+                  </p>
+                )}
               </div>
 
-              {userRole === 'owner' ? (
-                <div>
-                  <label className="font-semibold text-stone-700 font-myanmar flex items-center">
-                    <span>{mm.items.purchasePrice} (ကျပ်)</span>
-                    <span className="ml-1 text-[10px] text-amber-600 bg-amber-100 px-1 rounded">
-                      Owner Only
-                    </span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formPurchasePrice}
-                    onChange={(e) => setFormPurchasePrice(parseFloat(e.target.value) || 0)}
-                    className="w-full mt-1 p-2 border rounded-lg font-sans"
-                  />
-                </div>
-              ) : (
-                <div className="p-2 bg-stone-100 rounded-lg text-stone-400 flex items-center space-x-1 font-myanmar">
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>မူရင်းဝယ်ယူတန်ဖိုးကို ဆိုင်ရှင်သာ ထည့်သွင်း/ပြင်ဆင်ခွင့်ရှိသည်</span>
-                </div>
-              )}
+              {/* Price fields */}
+              <div>
+                <label className="font-semibold text-stone-700 font-myanmar">
+                  {mm.items.dailyRentPrice} (ကျပ်) *
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  required
+                  value={formDailyRentPrice}
+                  onChange={(e) => setFormDailyRentPrice(parseFloat(e.target.value) || 0)}
+                  className="w-full mt-1 p-2 border rounded-lg font-sans font-bold text-amber-800 bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-stone-700 font-myanmar block">
+                  {mm.items.purchasePrice} (ကျပ်)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formPurchasePrice}
+                  onChange={(e) => setFormPurchasePrice(parseFloat(e.target.value) || 0)}
+                  className="w-full mt-1 p-2 border rounded-lg font-sans"
+                />
+              </div>
 
               <div>
                 <label className="font-semibold text-stone-700 font-myanmar">
@@ -533,7 +642,7 @@ export default function ItemsPage() {
               rows={6}
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
-              placeholder="code,name,pieces_count,daily_rent_price,late_fee_per_day&#10;NK-005,စိန်လည်ဆွဲ,1,20000,5000"
+              placeholder="code,name,pieces_count,daily_rent_price&#10;NK-005,စိန်လည်ဆွဲ,1,20000"
               className="w-full p-2 border rounded-xl font-mono text-xs focus:ring-2 focus:ring-amber-500"
             />
 

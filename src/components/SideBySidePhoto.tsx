@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { Camera, Image as ImageIcon } from 'lucide-react'
 
 interface SideBySidePhotoProps {
@@ -35,9 +36,12 @@ export function SideBySidePhoto({
           📤 ထုတ်ပေးစဉ် ဓာတ်ပုံ
         </span>
         {photoOutUrl ? (
-          <img
+          <Image
             src={photoOutUrl}
             alt="ထုတ်ပေးစဉ် ဓာတ်ပုံ"
+            width={300}
+            height={112}
+            unoptimized
             className="w-full h-28 object-cover rounded-lg border border-stone-300 shadow-inner"
           />
         ) : (
@@ -55,9 +59,12 @@ export function SideBySidePhoto({
         </span>
         {photoInUrl ? (
           <div className="relative w-full">
-            <img
+            <Image
               src={photoInUrl}
               alt="ပြန်အပ်စဉ် ဓာတ်ပုံ"
+              width={300}
+              height={112}
+              unoptimized
               className="w-full h-28 object-cover rounded-lg border border-amber-300 shadow-inner"
             />
             {!readOnly && (

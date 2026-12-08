@@ -1,110 +1,180 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
-import { Sparkles, Shield, User, LogOut } from 'lucide-react'
+import { useSync } from '@/lib/offline/useSync'
+import {
+  Sparkles,
+  CalendarDays,
+  History,
+  AlertTriangle,
+  RefreshCw,
+  Wifi,
+  WifiOff,
+  Megaphone,
+  ClipboardCheck,
+} from 'lucide-react'
 
 export function Header() {
-  const {
-    numeralSystem,
-    toggleNumeralSystem,
-    userRole,
-    toggleUserRole,
-    user,
-    signOut,
-    canSwitchRole,
-  } = useApp()
+  const pathname = usePathname()
+  const { numeralSystem, toggleNumeralSystem, formatNumber } = useApp()
+  const { isOnline, isSyncing, pendingCount, failedCount, syncNow } = useSync()
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-amber-200 px-4 py-3 shadow-sm">
-      <div className="max-w-4xl mx-auto flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur border-b border-amber-900/40 px-3 sm:px-4 py-2.5 shadow-md text-white">
+      <div className="max-w-5xl mx-auto flex items-center justify-between">
         {/* Brand */}
-        <div className="flex items-center space-x-2">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-white shadow-md">
-            <Sparkles className="w-5 h-5 text-amber-950" />
+        <Link href="/" className="flex items-center space-x-2.5 group active:scale-95 transition">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-stone-950 shadow-md border border-amber-400/50">
+            <Sparkles className="w-5 h-5 text-stone-950 stroke-[2.5]" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-amber-950 font-myanmar leading-tight">
+            <h1 className="text-base sm:text-lg font-bold text-amber-100 font-myanmar leading-tight group-hover:text-amber-300 transition">
               {mm.appName}
             </h1>
-            <p className="text-xs text-amber-700 font-myanmar">
+            <p className="text-[11px] text-amber-400/90 font-myanmar">
               {mm.storeLocation} • အငှားသီးသန့်
             </p>
           </div>
-        </div>
+        </Link>
 
-        {/* Controls: Numeral Switcher, Role Badge, Logout */}
-        <div className="flex items-center space-x-2">
+        {/* Header Right Nav & Controls */}
+        <div className="flex items-center space-x-1 sm:space-x-2">
+          {/* Online / Offline Status Badge */}
+          <div
+            className={`flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-myanmar border transition ${
+              isOnline
+                ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-400'
+                : 'bg-rose-950/40 border-rose-700/50 text-rose-300 animate-pulse'
+            }`}
+            title={isOnline ? 'အွန်လိုင်းချိတ်ဆက်ထားသည်' : 'အော့ဖ်လိုင်းဖြစ်နေသည်'}
+          >
+            {isOnline ? (
+              <>
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span className="hidden md:inline text-[11px]">အွန်လိုင်း</span>
+              </>
+            ) : (
+              <>
+                <WifiOff className="w-3.5 h-3.5 text-rose-400" />
+                <span className="text-[11px] font-bold">အော့ဖ်လိုင်း</span>
+              </>
+            )}
+          </div>
+
+          {/* Sync Status / Manual Trigger Button */}
+          {(pendingCount > 0 || failedCount > 0 || isSyncing) && (
+            <button
+              onClick={() => syncNow()}
+              disabled={isSyncing || !isOnline}
+              className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-myanmar font-semibold border transition active:scale-95 ${
+                failedCount > 0
+                  ? 'bg-rose-900/60 border-rose-600/70 text-rose-200 hover:bg-rose-900'
+                  : 'bg-amber-950/60 border-amber-600/60 text-amber-300 hover:bg-amber-900/40'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
+              title="ချက်ချင်းချိန်ကိုက်ရန် နှိပ်ပါ (Sync Now)"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  isSyncing ? 'animate-spin text-amber-300' : 'text-amber-400'
+                }`}
+              />
+              <span className="text-[11px]">
+                {isSyncing
+                  ? 'ချိန်ကိုက်နေ...'
+                  : failedCount > 0
+                  ? `ပြန်ကြိုးစား (${formatNumber(failedCount)})`
+                  : `စောင့်ဆိုင်း (${formatNumber(pendingCount)})`}
+              </span>
+            </button>
+          )}
+
+          {/* Booking Conflicts Navigation Link */}
+          <Link
+            href="/conflicts"
+            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+              pathname === '/conflicts'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'text-stone-300 hover:text-white hover:bg-stone-900'
+            }`}
+            title="ဘွတ်ကင်ပဋိပက္ခများ ဖြေရှင်းရန် (Booking Conflicts)"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">ပဋိပက္ခ</span>
+          </Link>
+
+          {/* Calendar link */}
+          <Link
+            href="/calendar"
+            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+              pathname === '/calendar'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'text-stone-300 hover:text-white hover:bg-stone-900'
+            }`}
+            title="ပြက္ခဒိန် (Calendar)"
+          >
+            <CalendarDays className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">ပြက္ခဒိန်</span>
+          </Link>
+
+          {/* Marketing & Promotions link */}
+          <Link
+            href="/marketing"
+            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+              pathname === '/marketing'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'text-stone-300 hover:text-white hover:bg-stone-900'
+            }`}
+            title="မားကတ်တင်းနှင့် ပရိုမိုးရှင်းများ (Marketing & Promotions)"
+          >
+            <Megaphone className="w-4 h-4 text-amber-400" />
+            <span className="hidden md:inline">မားကတ်တင်း</span>
+          </Link>
+
+          {/* Staff Operations link */}
+          <Link
+            href="/operations"
+            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+              pathname === '/operations'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'text-stone-300 hover:text-white hover:bg-stone-900'
+            }`}
+            title="ဆိုင်လုပ်ငန်းဆောင်ရွက်မှုနှင့် ငွေစာရင်း (Staff Operations & Daily Management)"
+          >
+            <ClipboardCheck className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">လုပ်ငန်းများ</span>
+          </Link>
+
+          {/* Audit Log link */}
+          <Link
+            href="/audit"
+            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+              pathname === '/audit'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'text-stone-300 hover:text-white hover:bg-stone-900'
+            }`}
+            title="စနစ်မှတ်တမ်း (Audit History)"
+          >
+            <History className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">မှတ်တမ်း</span>
+          </Link>
+
           {/* Numeral Switcher button */}
           <button
             onClick={toggleNumeralSystem}
-            className="flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 text-amber-900 active:scale-95 transition"
+            className="flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-amber-700/60 bg-stone-900 hover:bg-stone-850 text-amber-300 active:scale-95 transition shadow-sm ml-1"
             title={mm.numerals.toggle}
           >
-            <span className="font-myanmar text-sm mr-1">
+            <span className="font-myanmar text-xs mr-1 font-bold">
               {numeralSystem === 'burmese' ? '၁၂၃' : '123'}
             </span>
-            <span className="text-[10px] text-amber-600 font-myanmar">
+            <span className="text-[10px] text-amber-500 font-myanmar font-semibold">
               {numeralSystem === 'burmese' ? 'မြန်မာ' : 'ENG'}
             </span>
           </button>
-
-          {/* Role Display / Switcher (Switcher is only active if NEXT_PUBLIC_DEMO_MODE=true) */}
-          {canSwitchRole ? (
-            <button
-              onClick={toggleUserRole}
-              className={`flex items-center space-x-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition active:scale-95 ${
-                userRole === 'owner'
-                  ? 'bg-amber-600 text-white border-amber-700 shadow-sm'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-              }`}
-              title={`${mm.roles.switchRole} (Demo Mode)`}
-            >
-              {userRole === 'owner' ? (
-                <>
-                  <Shield className="w-3.5 h-3.5" />
-                  <span className="font-myanmar">ဆိုင်ရှင်</span>
-                </>
-              ) : (
-                <>
-                  <User className="w-3.5 h-3.5" />
-                  <span className="font-myanmar">ဝန်ထမ်း</span>
-                </>
-              )}
-            </button>
-          ) : (
-            <div
-              className={`flex items-center space-x-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border ${
-                userRole === 'owner'
-                  ? 'bg-amber-600 text-white border-amber-700 shadow-sm'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-              }`}
-            >
-              {userRole === 'owner' ? (
-                <>
-                  <Shield className="w-3.5 h-3.5" />
-                  <span className="font-myanmar">ဆိုင်ရှင်</span>
-                </>
-              ) : (
-                <>
-                  <User className="w-3.5 h-3.5" />
-                  <span className="font-myanmar">ဝန်ထမ်း</span>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* User Sign Out (if user is authenticated) */}
-          {user && (
-            <button
-              onClick={signOut}
-              className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 active:scale-95 transition"
-              title={mm.auth.logout}
-            >
-              <LogOut className="w-4 h-4 text-stone-600" />
-            </button>
-          )}
         </div>
       </div>
     </header>

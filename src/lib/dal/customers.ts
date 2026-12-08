@@ -1,5 +1,6 @@
 import { Customer } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import { getCachedCustomers, setCachedCustomers, enqueueOperation } from '@/lib/offline/db'
 
 // In-memory mock customers ONLY used in demo mode (no Supabase credentials)
 export const INITIAL_SEED_CUSTOMERS: Customer[] = [
@@ -37,17 +38,45 @@ export const INITIAL_SEED_CUSTOMERS: Customer[] = [
 
 let localCustomersStore: Customer[] = [...INITIAL_SEED_CUSTOMERS]
 
+function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 export const customersDal = {
   async getCustomers(): Promise<Customer[]> {
     if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .is('deleted_at', null)
-        .order('name', { ascending: true })
-      if (error) throw error
-      return data as Customer[]
+      try {
+        const { data, error } = await supabase
+          .from('customers')
+          .select('*')
+          .is('deleted_at', null)
+          .order('name', { ascending: true })
+        if (error) throw error
+        if (data && data.length > 0) {
+          setCachedCustomers(data as Customer[]).catch(() => {})
+        }
+        return data as Customer[]
+      } catch (err) {
+        console.warn('[customersDal] Supabase query failed, falling back to offline cache:', err)
+        const cached = await getCachedCustomers()
+        if (cached && cached.length > 0) {
+          return cached.filter((c) => !c.deleted_at)
+        }
+      }
     }
+
+    const cached = await getCachedCustomers()
+    if (cached && cached.length > 0) {
+      return cached.filter((c) => !c.deleted_at)
+    }
+
     // Demo Mode Fallback
     return localCustomersStore.filter((c) => !c.deleted_at)
   },
@@ -55,15 +84,27 @@ export const customersDal = {
   async findCustomerByPhone(phone: string): Promise<Customer | null> {
     const cleanPhone = phone.trim()
     if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .or(`phone.eq.${cleanPhone},phone2.eq.${cleanPhone}`)
-        .is('deleted_at', null)
-        .maybeSingle()
-      if (error) throw error
-      return data
+      try {
+        const { data, error } = await supabase
+          .from('customers')
+          .select('*')
+          .or(`phone.eq.${cleanPhone},phone2.eq.${cleanPhone}`)
+          .is('deleted_at', null)
+          .maybeSingle()
+        if (error) throw error
+        if (data) return data
+      } catch (err) {
+        console.warn('[customersDal] findCustomerByPhone failed on server, checking cache:', err)
+      }
     }
+
+    const cached = await getCachedCustomers()
+    const foundCached = cached.find(
+      (c) =>
+        !c.deleted_at &&
+        (c.phone === cleanPhone || (c.phone2 && c.phone2 === cleanPhone))
+    )
+    if (foundCached) return foundCached
 
     // Demo Mode Fallback
     return (
@@ -77,50 +118,113 @@ export const customersDal = {
 
   async getCustomerById(id: string): Promise<Customer | null> {
     if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('id', id)
-        .is('deleted_at', null)
-        .maybeSingle()
-      if (error) throw error
-      return data
+      try {
+        const { data, error } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('id', id)
+          .is('deleted_at', null)
+          .maybeSingle()
+        if (error) throw error
+        if (data) return data
+      } catch (err) {
+        console.warn('[customersDal] getCustomerById failed on server, checking cache:', err)
+      }
     }
+
+    const cached = await getCachedCustomers()
+    const foundCached = cached.find((c) => c.id === id && !c.deleted_at)
+    if (foundCached) return foundCached
+
     // Demo Mode Fallback
     return localCustomersStore.find((c) => c.id === id && !c.deleted_at) || null
   },
 
   async createCustomer(customer: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>): Promise<Customer> {
-    if (isSupabaseConfigured()) {
-      const { data, error } = await supabase
-        .from('customers')
-        .insert([customer])
-        .select()
-        .single()
-      if (error) throw error
-      return data as Customer
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
+
+    if (isSupabaseConfigured() && !isOffline) {
+      try {
+        const { data, error } = await supabase
+          .from('customers')
+          .insert([customer])
+          .select()
+          .single()
+        if (error) throw error
+        const created = data as Customer
+        const existing = await getCachedCustomers()
+        await setCachedCustomers([...existing, created])
+        return created
+      } catch (err: any) {
+        if (
+          err?.code === '23505' || 
+          err?.code?.startsWith('23') || 
+          err?.message?.includes('duplicate key') || 
+          err?.message?.includes('violates')
+        ) {
+          throw err
+        }
+        console.warn('[customersDal] Server create failed, queuing offline:', err)
+      }
     }
 
-    // Demo Mode Fallback
+    // Offline Queue Fallback
+    const tempId = generateUuid()
     const newCustomer: Customer = {
       ...customer,
-      id: `cust-${Date.now()}`,
+      id: tempId,
       created_at: new Date().toISOString(),
       deleted_at: null,
     }
+
+    await enqueueOperation({
+      type: 'CREATE_CUSTOMER',
+      payload: {
+        temp_id: tempId,
+        name: customer.name,
+        phone: customer.phone,
+        phone2: customer.phone2 || null,
+        address: customer.address || null,
+        notes: customer.notes || null,
+        flagged: customer.flagged || false,
+      },
+    })
+
+    const cached = await getCachedCustomers()
+    await setCachedCustomers([...cached, newCustomer])
     localCustomersStore.push(newCustomer)
     return newCustomer
   },
 
   async updateCustomer(id: string, updates: Partial<Customer>): Promise<void> {
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('customers')
-        .update(updates)
-        .eq('id', id)
-      if (error) throw error
-      return
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
+
+    if (isSupabaseConfigured() && !isOffline) {
+      try {
+        const { error } = await supabase
+          .from('customers')
+          .update(updates)
+          .eq('id', id)
+        if (error) throw error
+        const cached = await getCachedCustomers()
+        await setCachedCustomers(cached.map((c) => (c.id === id ? { ...c, ...updates } : c)))
+        return
+      } catch (err) {
+        console.warn('[customersDal] Server updateCustomer failed, queuing offline:', err)
+      }
     }
+
+    // Queue offline update
+    await enqueueOperation({
+      type: 'UPDATE_CUSTOMER',
+      payload: {
+        id,
+        ...updates,
+      },
+    })
+
+    const cached = await getCachedCustomers()
+    await setCachedCustomers(cached.map((c) => (c.id === id ? { ...c, ...updates } : c)))
 
     // Demo Mode Fallback
     const idx = localCustomersStore.findIndex((c) => c.id === id)
@@ -140,5 +244,37 @@ export const customersDal = {
 
     await this.updateCustomer(id, { flagged: newFlagged, notes })
     return newFlagged
+  },
+
+  async softDeleteCustomer(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase
+        .from('customers')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+    }
+    const cached = await getCachedCustomers()
+    await setCachedCustomers(
+      cached.map((c) => (c.id === id ? { ...c, deleted_at: new Date().toISOString() } : c))
+    )
+  },
+
+  async restoreCustomer(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase
+        .from('customers')
+        .update({ deleted_at: null })
+        .eq('id', id)
+      if (error) throw error
+    }
+    const cached = await getCachedCustomers()
+    await setCachedCustomers(
+      cached.map((c) => (c.id === id ? { ...c, deleted_at: null } : c))
+    )
+  },
+
+  async searchByPhone(phone: string): Promise<Customer | null> {
+    return this.findCustomerByPhone(phone)
   },
 }

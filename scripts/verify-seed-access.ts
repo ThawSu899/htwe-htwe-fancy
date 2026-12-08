@@ -1,17 +1,25 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireSupabaseApiConfig } from './env-loader'
 
-const supabaseUrl = 'http://127.0.0.1:55421'
-const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
+const { supabaseUrl, anonKey } = requireSupabaseApiConfig()
+const staffEmail = process.env.SEED_STAFF_EMAIL || 'staff@htwehtwe.test'
+const staffPassword = process.env.SEED_STAFF_PASSWORD || ''
+const ownerEmail = process.env.SEED_OWNER_EMAIL || 'owner@htwehtwe.test'
+const ownerPassword = process.env.SEED_OWNER_PASSWORD || ''
 
 async function main() {
+  if (!staffPassword || !ownerPassword) {
+    throw new Error('SEED_STAFF_PASSWORD and SEED_OWNER_PASSWORD environment variables are required.')
+  }
+
   console.log('=== VERIFYING SEEDED DATA VIA SUPABASE CLIENT ===\n')
 
   // 1. STAFF ACCESS TEST
-  console.log('--- 1. Testing as Staff (staff@htwehtwe.test) ---')
+  console.log(`--- 1. Testing as Staff (${staffEmail}) ---`)
   const staffClient = createClient(supabaseUrl, anonKey)
   const staffLogin = await staffClient.auth.signInWithPassword({
-    email: 'staff@htwehtwe.test',
-    password: 'StaffPass2026!',
+    email: staffEmail,
+    password: staffPassword,
   })
   if (staffLogin.error) {
     throw new Error(`Staff login failed: ${staffLogin.error.message}`)
@@ -39,11 +47,11 @@ async function main() {
   console.log(`Staff Rentals query: ${staffRentals?.length ?? 0} rows (Error: ${rentalsErr?.message || 'none'})`)
 
   // 2. OWNER ACCESS TEST
-  console.log('\n--- 2. Testing as Owner (owner@htwehtwe.test) ---')
+  console.log(`\n--- 2. Testing as Owner (${ownerEmail}) ---`)
   const ownerClient = createClient(supabaseUrl, anonKey)
   const ownerLogin = await ownerClient.auth.signInWithPassword({
-    email: 'owner@htwehtwe.test',
-    password: 'OwnerPass2026!',
+    email: ownerEmail,
+    password: ownerPassword,
   })
   if (ownerLogin.error) {
     throw new Error(`Owner login failed: ${ownerLogin.error.message}`)

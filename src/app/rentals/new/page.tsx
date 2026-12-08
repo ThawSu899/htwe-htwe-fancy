@@ -11,7 +11,6 @@ import { Customer, Item, ItemStaffView } from '@/types/database'
 import {
   checkItemAvailability,
   parsePostgresDaterange,
-  computeBlockedRange,
 } from '@/lib/logic/booking'
 import { differenceInCalendarDays, format, addDays } from 'date-fns'
 import {
@@ -19,12 +18,11 @@ import {
   UserCheck,
   UserPlus,
   AlertTriangle,
-  Calendar,
   CheckCircle,
-  Gem,
   Camera,
   ArrowRight,
   ShieldAlert,
+  Coins,
 } from 'lucide-react'
 
 export default function NewRentalPage() {
@@ -55,9 +53,8 @@ export default function NewRentalPage() {
     { item: Item | ItemStaffView; pieces_out: number; photo_out_url?: string }[]
   >([])
 
-  // 4. Financials
+  // 4. Financials (Cash only, No deposits in Phase 5.7+)
   const [advancePaid, setAdvancePaid] = useState<number>(30000)
-  const [depositAmount, setDepositAmount] = useState<number>(50000)
   const [rentalNotes, setRentalNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -80,9 +77,9 @@ export default function NewRentalPage() {
     differenceInCalendarDays(new Date(returnDate), new Date(pickupDate))
   )
 
-  // Filter available items: only items not in conflict for selected dates + buffers
+  // Filter available items: only items not in conflict for selected dates + buffers and not damaged/in repair
   const availableItems = allItems.filter((item) => {
-    if (item.status === 'repair') return false
+    if (item.status === 'repair' || item.status === 'damaged') return false
 
     const bookingsForAvailability = activeBookings.map((b) => ({
       itemId: b.itemId,
@@ -167,7 +164,7 @@ export default function NewRentalPage() {
         return_date: returnDate,
         rental_fee: totalRentalFee,
         advance_paid: advancePaid,
-        deposit_amount: depositAmount,
+        deposit_amount: 0, // Strictly 0
         notes: rentalNotes.trim() || undefined,
         items: selectedItems.map((s) => ({
           item_id: s.item.id,
@@ -176,6 +173,10 @@ export default function NewRentalPage() {
           photo_out_url: s.photo_out_url,
         })),
       })
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        alert('အော့ဖ်လိုင်းအဖြစ် အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက စနစ်သို့ အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။')
+      }
 
       router.push('/')
     } catch (err: any) {
@@ -379,7 +380,7 @@ export default function NewRentalPage() {
             </div>
           </div>
 
-          {/* Item Selector (Only Available Items Shown) */}
+          {/* Item Selector */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <label className="text-xs font-bold text-stone-800 font-myanmar">
@@ -459,12 +460,18 @@ export default function NewRentalPage() {
         </div>
       )}
 
-      {/* STEP 3: FINANCIALS & CHECKOUT PHOTOS */}
+      {/* STEP 3: FINANCIALS (CASH ONLY, NO DEPOSITS) */}
       {step === 3 && (
         <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-4">
-          <h3 className="text-base font-bold text-stone-900 font-myanmar">
-            {mm.newRental.step3}
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-stone-900 font-myanmar">
+              {mm.newRental.step3}
+            </h3>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold font-myanmar flex items-center space-x-1">
+              <Coins className="w-3.5 h-3.5" />
+              <span>ငွေသားသီးသန့် (Cash Only)</span>
+            </span>
+          </div>
 
           <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200 text-xs space-y-2">
             <div className="flex justify-between font-myanmar">
@@ -479,11 +486,14 @@ export default function NewRentalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="space-y-3 text-xs">
             <div>
-              <label className="font-semibold text-stone-700 font-myanmar">
-                {mm.newRental.advancePaid} (ကျပ်) *
-              </label>
+              <div className="flex justify-between items-center">
+                <label className="font-semibold text-stone-700 font-myanmar">
+                  {mm.newRental.advancePaid} (ကျပ်) *
+                </label>
+                <span className="text-[10px] text-stone-500 font-myanmar">ငွေသားပေးချေမှု</span>
+              </div>
               <input
                 type="number"
                 min="0"
@@ -493,26 +503,13 @@ export default function NewRentalPage() {
                 className="w-full mt-1 p-2 border rounded-lg font-sans font-bold text-emerald-800"
               />
             </div>
-            <div>
-              <label className="font-semibold text-stone-700 font-myanmar">
-                {mm.newRental.depositAmount} (ကျပ်) *
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="5000"
-                value={depositAmount}
-                onChange={(e) => setDepositAmount(parseFloat(e.target.value) || 0)}
-                className="w-full mt-1 p-2 border rounded-lg font-sans font-bold text-amber-800"
-              />
-            </div>
-          </div>
 
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs flex justify-between font-myanmar">
-            <span className="text-stone-600">{mm.newRental.remainingBalance}:</span>
-            <span className="font-bold text-stone-900">
-              {formatCurrency(remainingBalance)}
-            </span>
+            <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs flex justify-between font-myanmar">
+              <span className="text-stone-600">{mm.newRental.remainingBalance}:</span>
+              <span className="font-bold text-stone-900 font-sans">
+                {formatCurrency(remainingBalance)}
+              </span>
+            </div>
           </div>
 
           {/* Checkout Baseline Photos */}
@@ -635,19 +632,19 @@ export default function NewRentalPage() {
               </ul>
             </div>
 
-            {/* Financial summary */}
+            {/* Financial summary (Cash only, No deposits) */}
             <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200 space-y-1.5 font-myanmar">
+              <div className="flex justify-between items-center pb-1 border-b border-amber-200/60">
+                <span className="text-xs font-bold text-amber-950">ငွေပေးချေမှုစနစ်:</span>
+                <span className="font-bold text-emerald-800 text-xs">ငွေသားသီးသန့် (Cash Only)</span>
+              </div>
               <div className="flex justify-between">
                 <span>စုစုပေါင်း ငှားရမ်းခ:</span>
                 <span className="font-bold">{formatCurrency(totalRentalFee)}</span>
               </div>
               <div className="flex justify-between text-emerald-800">
-                <span>လက်ခံရရှိ စရန်ငွေ:</span>
+                <span>လက်ခံရရှိ စရန်ငွေ (ငွေသား):</span>
                 <span className="font-bold">{formatCurrency(advancePaid)}</span>
-              </div>
-              <div className="flex justify-between text-amber-900">
-                <span>အာမခံ စပေါ်ငွေ:</span>
-                <span className="font-bold">{formatCurrency(depositAmount)}</span>
               </div>
               <div className="flex justify-between border-t border-amber-200 pt-1 font-bold text-stone-900">
                 <span>အပ်ချိန်ပေးရန်ကျန်ငွေ:</span>

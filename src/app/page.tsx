@@ -5,29 +5,53 @@ import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
+import { analyticsDal, MainDashboardKPIs } from '@/lib/dal/analytics'
 import { Rental } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
-import { format, isToday, isBefore, parseISO, startOfDay } from 'date-fns'
+import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
-  PackageCheck,
   RotateCcw,
   AlertOctagon,
   Phone,
-  Clock,
   ArrowRight,
   Sparkles,
+  Gem,
+  Layers,
+  Calendar,
+  Coins,
+  History,
+  Users,
+  CheckCircle2,
+  Clock,
+  ShieldAlert,
+  BarChart3,
+  FileText,
 } from 'lucide-react'
 
-export default function TodayPage() {
-  const { formatCurrency, formatDate, formatNumber } = useApp()
+export default function MainDashboardPage() {
+  const { formatDate } = useApp()
   const [rentals, setRentals] = useState<Rental[]>([])
+  const [kpis, setKpis] = useState<MainDashboardKPIs>({
+    totalItems: 0,
+    availableItems: 0,
+    rentedItems: 0,
+    damagedItems: 0,
+    activeRentals: 0,
+    overdueReturns: 0,
+    totalCustomers: 0,
+    todayRentalCount: 0,
+  })
   const [loading, setLoading] = useState(true)
 
   const loadData = async () => {
     setLoading(true)
     try {
-      const data = await rentalsDal.getRentals()
-      setRentals(data)
+      const [rentalsData, kpiData] = await Promise.all([
+        rentalsDal.getRentals(),
+        analyticsDal.getMainDashboardKPIs(),
+      ])
+      setRentals(rentalsData)
+      setKpis(kpiData)
     } finally {
       setLoading(false)
     }
@@ -57,12 +81,7 @@ export default function TodayPage() {
       return isBefore(parseISO(r.return_date), todayDate)
     })
     .map((r) => {
-      // Calculate total daily late fee
-      const totalDailyLateFee = (r.rental_items || []).reduce(
-        (sum, ri) => sum + (Number(ri.item?.late_fee_per_day) || 5000),
-        0
-      )
-      const lateInfo = calculateLateFee(r.return_date, todayStr, totalDailyLateFee)
+      const lateInfo = calculateLateFee(r.return_date, todayStr, 0)
       return { rental: r, ...lateInfo }
     })
 
@@ -72,24 +91,217 @@ export default function TodayPage() {
   }
 
   return (
-    <div className="space-y-6 pb-6">
-      {/* Title & Today's Banner */}
-      <div className="bg-gradient-to-r from-amber-700 via-amber-600 to-yellow-600 rounded-2xl p-4 text-white shadow-md flex items-center justify-between">
-        <div>
-          <span className="text-xs uppercase tracking-wider text-amber-200 font-semibold font-myanmar">
-            ယနေ့ရက်စွဲ: {formatDate(new Date())}
-          </span>
-          <h2 className="text-xl font-bold font-myanmar mt-0.5">
-            {mm.today.title}
-          </h2>
+    <div className="space-y-6 pb-12">
+      {/* Brand Hero (Modern Black + Gold) */}
+      <div className="bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950 rounded-3xl p-6 text-white shadow-xl border border-amber-800/40 space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs uppercase tracking-wider text-amber-400 font-bold font-myanmar flex items-center space-x-1.5">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>{mm.appName} • မိန်ဒက်ရှ်ဘုတ်</span>
+            </span>
+            <h1 className="text-2xl font-bold font-myanmar mt-1 text-white">
+              လုပ်ငန်း စီမံခန့်ခွဲမှု မျက်နှာစာ
+            </h1>
+            <p className="text-xs text-stone-300 font-myanmar mt-0.5">
+              မြန်မာစံတော်ချိန် (UTC+06:30) • {formatDate(new Date())}
+            </p>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Link
+              href="/rentals/new"
+              className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition shrink-0"
+            >
+              <Sparkles className="w-4 h-4 text-stone-950 stroke-[3]" />
+              <span className="font-myanmar font-extrabold">အသစ်ငှားမည်</span>
+            </Link>
+          </div>
         </div>
-        <Link
-          href="/rentals/new"
-          className="bg-white text-amber-900 font-bold px-3 py-2 rounded-xl text-xs flex items-center space-x-1 shadow hover:bg-amber-50 active:scale-95 transition"
-        >
-          <Sparkles className="w-4 h-4 text-amber-600" />
-          <span className="font-myanmar">အသစ်ငှားမည်</span>
-        </Link>
+
+        {/* 8 Main Dashboard KPI Cards (English 0–9 Digits as specified) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-stone-800/80">
+          {/* 1. Total Jewelry Items */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-amber-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-stone-300 font-myanmar font-semibold">
+                စုစုပေါင်း ရတနာပစ္စည်း
+              </span>
+              <Gem className="w-4 h-4 text-amber-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-amber-300 mt-1 block">
+              {kpis.totalItems}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Total Jewelry Items
+            </span>
+          </div>
+
+          {/* 2. Available Items */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-emerald-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-emerald-300 font-myanmar font-semibold">
+                ငှားရန်ရနိုင်သော ပစ္စည်း
+              </span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-emerald-400 mt-1 block">
+              {kpis.availableItems}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Available Items
+            </span>
+          </div>
+
+          {/* 3. Currently Rented Items */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-amber-500/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-amber-200 font-myanmar font-semibold">
+                ငှားရမ်းထားဆဲ ပစ္စည်း
+              </span>
+              <Clock className="w-4 h-4 text-amber-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-white mt-1 block">
+              {kpis.rentedItems}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Currently Rented Items
+            </span>
+          </div>
+
+          {/* 4. Damaged Items */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-rose-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-rose-300 font-myanmar font-semibold">
+                ပျက်စီး/စစ်ဆေးဆဲ ပစ္စည်း
+              </span>
+              <ShieldAlert className="w-4 h-4 text-rose-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-rose-400 mt-1 block">
+              {kpis.damagedItems}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Damaged Items
+            </span>
+          </div>
+
+          {/* 5. Active Rentals */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-amber-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-amber-300 font-myanmar font-semibold">
+                အသက်ဝင် အငှားစာချုပ်
+              </span>
+              <Calendar className="w-4 h-4 text-amber-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-amber-300 mt-1 block">
+              {kpis.activeRentals}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Active Rentals
+            </span>
+          </div>
+
+          {/* 6. Overdue Returns */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-red-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-red-300 font-myanmar font-semibold">
+                ရက်ကျော်လွန်နေသော အငှား
+              </span>
+              <AlertOctagon className="w-4 h-4 text-red-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-red-400 mt-1 block">
+              {kpis.overdueReturns}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Overdue Returns
+            </span>
+          </div>
+
+          {/* 7. Total Customers */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-cyan-600/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-cyan-200 font-myanmar font-semibold">
+                မှတ်ပုံတင် ဖောက်သည်များ
+              </span>
+              <Users className="w-4 h-4 text-cyan-400" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-white mt-1 block">
+              {kpis.totalCustomers}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Total Customers
+            </span>
+          </div>
+
+          {/* 8. Today's Rental Count */}
+          <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 shadow-sm hover:border-amber-400/40 transition">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-amber-300 font-myanmar font-semibold">
+                ယနေ့ အငှားစာချုပ်အသစ်
+              </span>
+              <Sparkles className="w-4 h-4 text-amber-300" />
+            </div>
+            <span className="text-2xl font-extrabold font-sans text-amber-300 mt-1 block">
+              {kpis.todayRentalCount}
+            </span>
+            <span className="text-[10px] text-stone-400 font-myanmar block mt-0.5">
+              Today&apos;s Rentals
+            </span>
+          </div>
+        </div>
+
+        {/* Quick Module Navigation Pills */}
+        <div className="flex flex-wrap gap-2 pt-2 text-xs font-myanmar border-t border-stone-800/80">
+          <Link
+            href="/money"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600/30 to-amber-700/30 hover:bg-amber-600/50 text-amber-200 border border-amber-600/50 font-bold transition"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-amber-400" />
+            <span>ဘဏ္ဍာရေးနှင့် ဇယားများ (Analytics)</span>
+          </Link>
+          <Link
+            href="/rentals"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+            <span>အငှားစာချုပ်များ</span>
+          </Link>
+          <Link
+            href="/items"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <Gem className="w-3.5 h-3.5 text-amber-400" />
+            <span>ပစ္စည်းစာရင်း</span>
+          </Link>
+          <Link
+            href="/sets"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <Layers className="w-3.5 h-3.5 text-amber-400" />
+            <span>အတွဲလိုက်အစုံ</span>
+          </Link>
+          <Link
+            href="/customers"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <Users className="w-3.5 h-3.5 text-amber-400" />
+            <span>ဖောက်သည်များ</span>
+          </Link>
+          <Link
+            href="/conflicts"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+            <span>ပဋိပက္ခစစ်ဆေးချက်</span>
+          </Link>
+          <Link
+            href="/audit"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+          >
+            <History className="w-3.5 h-3.5 text-amber-400" />
+            <span>စနစ်မှတ်တမ်း</span>
+          </Link>
+        </div>
       </div>
 
       {/* ⚠️ OVERDUE RENTALS SECTION */}
@@ -101,26 +313,26 @@ export default function TodayPage() {
           <h3 className="text-base font-bold text-red-950 font-myanmar flex items-center">
             {mm.today.overdueRentals}
             <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-red-600 text-white font-sans font-bold">
-              {formatNumber(overdueRentals.length)}
+              {overdueRentals.length}
             </span>
           </h3>
         </div>
 
         {overdueRentals.length === 0 ? (
-          <div className="bg-white rounded-xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar">
+          <div className="bg-white rounded-2xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar shadow-sm">
             {mm.today.noOverdue}
           </div>
         ) : (
-          <div className="grid gap-3">
-            {overdueRentals.map(({ rental, daysLate, lateFee }) => (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {overdueRentals.map(({ rental, daysLate }) => (
               <div
                 key={rental.id}
-                className="bg-red-50/70 border-2 border-red-300 rounded-xl p-3.5 shadow-sm space-y-2.5"
+                className="bg-red-50/70 border-2 border-red-300 rounded-2xl p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-start justify-between">
                   <div>
                     <span className="text-[11px] font-bold text-red-800 bg-red-200/80 px-2 py-0.5 rounded-md font-myanmar">
-                      ⚠️ {formatNumber(daysLate)} {mm.units.days} ကျော်လွန်နေပါသည်
+                      ⚠️ {daysLate} {mm.units.days} ကျော်လွန်နေပါသည်
                     </span>
                     <h4 className="text-base font-bold text-stone-900 font-myanmar mt-1">
                       {rental.customer?.name || 'ဖောက်သည်အမည်'}
@@ -137,25 +349,21 @@ export default function TodayPage() {
                   )}
                 </div>
 
-                <div className="text-xs text-stone-700 space-y-1 bg-white/80 p-2.5 rounded-lg border border-red-200">
+                <div className="text-xs text-stone-700 space-y-1 bg-white/80 p-3 rounded-xl border border-red-200 font-myanmar">
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">
-                      သတ်မှတ်ပြန်အပ်ရက်:
-                    </span>
-                    <span className="font-semibold text-stone-800">
+                    <span className="text-stone-500">သတ်မှတ်ပြန်အပ်ရက်:</span>
+                    <span className="font-semibold text-stone-800 font-sans">
                       {formatDate(rental.return_date)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-red-700 font-bold font-myanmar">
-                      ကျသင့်ဒဏ်ကြေး (ယခုအထိ):
-                    </span>
-                    <span className="font-bold text-red-700">
-                      {formatCurrency(lateFee)}
+                    <span className="text-stone-500">ရက်ကျော်လွန်မှု:</span>
+                    <span className="font-bold text-red-700 font-sans">
+                      {daysLate} ရက်
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">ငှားထားသော ပစ္စည်း:</span>
+                    <span className="text-stone-500">ငှားထားသော ပစ္စည်း:</span>
                     <span className="font-semibold text-stone-800">
                       {(rental.rental_items || [])
                         .map((ri) => ri.item?.code || 'ပစ္စည်း')
@@ -167,7 +375,7 @@ export default function TodayPage() {
                 <div className="flex justify-end pt-1">
                   <Link
                     href={`/rentals/${rental.id}/return`}
-                    className="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
+                    className="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
                   >
                     <span>{mm.actions.returnItem} စစ်ဆေးလက်ခံမည်</span>
                     <ArrowRight className="w-3.5 h-3.5 ml-1" />
@@ -188,28 +396,28 @@ export default function TodayPage() {
           <h3 className="text-base font-bold text-amber-950 font-myanmar flex items-center">
             {mm.today.returnsToday}
             <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-amber-600 text-white font-sans font-bold">
-              {formatNumber(returnsToday.length)}
+              {returnsToday.length}
             </span>
           </h3>
         </div>
 
         {returnsToday.length === 0 ? (
-          <div className="bg-white rounded-xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar">
+          <div className="bg-white rounded-2xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar shadow-sm">
             {mm.today.noReturns}
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {returnsToday.map((rental) => (
               <div
                 key={rental.id}
-                className="bg-white border border-amber-200 rounded-xl p-3.5 shadow-sm space-y-2.5"
+                className="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-start justify-between">
                   <div>
                     <h4 className="text-base font-bold text-stone-900 font-myanmar">
                       {rental.customer?.name}
                     </h4>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-stone-500 font-sans">
                       ဖုန်း: {rental.customer?.phone}
                     </p>
                   </div>
@@ -223,28 +431,28 @@ export default function TodayPage() {
                   )}
                 </div>
 
-                <div className="text-xs bg-stone-50 p-2 rounded-lg space-y-1">
+                <div className="text-xs bg-stone-50 p-2.5 rounded-xl space-y-1 font-myanmar border border-stone-200/60">
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">ပစ္စည်းများ:</span>
-                    <span className="font-semibold">
+                    <span className="text-stone-500">ပစ္စည်းများ:</span>
+                    <span className="font-semibold text-stone-800">
                       {(rental.rental_items || [])
                         .map((ri) => ri.item?.code)
                         .join(', ')}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">စပေါ်ငွေ:</span>
+                    <span className="text-stone-500">အခြေအနေ:</span>
                     <span className="font-semibold text-amber-800">
-                      {formatCurrency(rental.deposit_amount)}
+                      ယနေ့ ပြန်လည်အပ်နှံရမည့် စာရင်း
                     </span>
                   </div>
                 </div>
 
                 <Link
                   href={`/rentals/${rental.id}/return`}
-                  className="w-full text-center bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
+                  className="w-full text-center bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
                 >
-                  <span>{mm.actions.returnItem}</span>
+                  <span>{mm.actions.returnItem} စစ်ဆေးမည်</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -253,74 +461,72 @@ export default function TodayPage() {
         )}
       </section>
 
-      {/* 📤 PICKUPS SCHEDULED TODAY */}
+      {/* 📤 PICKUPS DUE TODAY */}
       <section className="space-y-3">
         <div className="flex items-center space-x-2">
           <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
-            <PackageCheck className="w-5 h-5" />
+            <Sparkles className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-stone-900 font-myanmar flex items-center">
             {mm.today.pickupsToday}
             <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-emerald-600 text-white font-sans font-bold">
-              {formatNumber(pickupsToday.length)}
+              {pickupsToday.length}
             </span>
           </h3>
         </div>
 
         {pickupsToday.length === 0 ? (
-          <div className="bg-white rounded-xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar">
+          <div className="bg-white rounded-2xl p-4 border border-stone-200 text-center text-xs text-stone-500 font-myanmar shadow-sm">
             {mm.today.noPickups}
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {pickupsToday.map((rental) => (
               <div
                 key={rental.id}
-                className="bg-white border border-stone-200 rounded-xl p-3.5 shadow-sm space-y-2.5"
+                className="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-start justify-between">
                   <div>
                     <h4 className="text-base font-bold text-stone-900 font-myanmar">
                       {rental.customer?.name}
                     </h4>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-stone-500 font-sans">
                       ဖုန်း: {rental.customer?.phone}
                     </p>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-myanmar">
-                    ကြိုတင်စာရင်း
-                  </span>
+                  {rental.customer?.phone && (
+                    <a
+                      href={`tel:${rental.customer.phone}`}
+                      className="p-2 rounded-lg bg-stone-100 text-stone-700 hover:bg-amber-100 active:scale-95"
+                    >
+                      <Phone className="w-4 h-4 text-emerald-700" />
+                    </a>
+                  )}
                 </div>
 
-                <div className="text-xs bg-stone-50 p-2 rounded-lg space-y-1">
+                <div className="text-xs bg-stone-50 p-2.5 rounded-xl space-y-1 font-myanmar border border-stone-200/60">
                   <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">ငှားရမ်းခ စုစုပေါင်း:</span>
-                    <span className="font-semibold">
-                      {formatCurrency(rental.rental_fee)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">ပေးပြီး စရန်ငွေ:</span>
-                    <span className="font-semibold text-emerald-700">
-                      {formatCurrency(rental.advance_paid)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500 font-myanmar">ပစ္စည်းစုံလင်မှု:</span>
-                    <span className="font-semibold">
+                    <span className="text-stone-500">ပစ္စည်းများ:</span>
+                    <span className="font-semibold text-stone-800">
                       {(rental.rental_items || [])
-                        .map((ri) => `${ri.item?.code} (${ri.pieces_out} ခု)`)
+                        .map((ri) => ri.item?.code)
                         .join(', ')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-stone-500">သတ်မှတ်ပြန်အပ်ရက်:</span>
+                    <span className="font-semibold text-stone-800 font-sans">
+                      {formatDate(rental.return_date)}
                     </span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => handleMarkPickedUp(rental.id)}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
+                  className="w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
                 >
-                  <PackageCheck className="w-4 h-4 mr-1" />
-                  <span>{mm.actions.markPickedUp}</span>
+                  <span>{mm.actions.markPickedUp} (ထုတ်ပေးပြီး)</span>
                 </button>
               </div>
             ))}
