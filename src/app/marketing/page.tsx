@@ -39,7 +39,6 @@ import {
   Check,
   Edit2,
   Trash2,
-  X,
   Share2,
   Users,
   Target,
@@ -54,6 +53,7 @@ import {
   Gift,
   Award,
 } from 'lucide-react'
+import { CampaignModal, PromotionModal, ContentModal } from '@/components/marketing/MarketingModals'
 
 export default function MarketingPage() {
   const { formatCurrency, formatDate, formatNumber } = useApp()
@@ -908,364 +908,64 @@ export default function MarketingPage() {
         </div>
       )}
 
-      {/* CREATE / EDIT CAMPAIGN MODAL */}
-      {isCampaignModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-base text-stone-900 font-myanmar">
-                {editingCampaign ? 'ကမ်ပိန်း အချက်အလက် ပြင်ဆင်ရန်' : 'ကမ်ပိန်း အသစ်ဖွင့်လှစ်ရန်'}
-              </h3>
-              <button
-                onClick={() => setIsCampaignModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <CampaignModal
+        isOpen={isCampaignModalOpen}
+        editingCampaign={editingCampaign}
+        campName={campName}
+        campCode={campCode}
+        campStatus={campStatus}
+        campStartDate={campStartDate}
+        campEndDate={campEndDate}
+        campBudget={campBudget}
+        campDesc={campDesc}
+        setCampName={setCampName}
+        setCampCode={setCampCode}
+        setCampStatus={setCampStatus}
+        setCampStartDate={setCampStartDate}
+        setCampEndDate={setCampEndDate}
+        setCampBudget={setCampBudget}
+        setCampDesc={setCampDesc}
+        onClose={() => setIsCampaignModalOpen(false)}
+        onSubmit={handleSaveCampaign}
+      />
 
-            <form onSubmit={handleSaveCampaign} className="space-y-3 text-xs font-myanmar">
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">ကမ်ပိန်း အမည် *</label>
-                <input
-                  type="text"
-                  required
-                  value={campName}
-                  onChange={(e) => setCampName(e.target.value)}
-                  placeholder="ဥပမာ: သင်္ကြန် ရတနာ အထူးပရိုမိုးရှင်း"
-                  className="w-full p-2 border rounded-lg"
-                />
-              </div>
+      <PromotionModal
+        isOpen={isPromoModalOpen}
+        promoCode={promoCode}
+        promoDiscountType={promoDiscountType}
+        promoTitle={promoTitle}
+        promoDiscountValue={promoDiscountValue}
+        promoMinFee={promoMinFee}
+        promoStartDate={promoStartDate}
+        promoEndDate={promoEndDate}
+        promoAllowStacking={promoAllowStacking}
+        setPromoCode={setPromoCode}
+        setPromoDiscountType={setPromoDiscountType}
+        setPromoTitle={setPromoTitle}
+        setPromoDiscountValue={setPromoDiscountValue}
+        setPromoMinFee={setPromoMinFee}
+        setPromoStartDate={setPromoStartDate}
+        setPromoEndDate={setPromoEndDate}
+        setPromoAllowStacking={setPromoAllowStacking}
+        onClose={() => setIsPromoModalOpen(false)}
+        onSubmit={handleSavePromotion}
+      />
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">ကမ်ပိန်း ကုဒ် *</label>
-                  <input
-                    type="text"
-                    required
-                    value={campCode}
-                    onChange={(e) => setCampCode(e.target.value)}
-                    placeholder="CMP-..."
-                    className="w-full p-2 border rounded-lg font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">အခြေအနေ *</label>
-                  <select
-                    value={campStatus}
-                    onChange={(e) => setCampStatus(e.target.value as any)}
-                    className="w-full p-2 border rounded-lg bg-white"
-                  >
-                    <option value="active">အသက်ဝင်ဆဲ (Active)</option>
-                    <option value="draft">မူကြမ်း (Draft)</option>
-                    <option value="completed">ပြီးဆုံး (Completed)</option>
-                    <option value="paused">ရပ်ဆိုင်း (Paused)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">စတင်မည့်ရက် *</label>
-                  <input
-                    type="date"
-                    required
-                    value={campStartDate}
-                    onChange={(e) => setCampStartDate(e.target.value)}
-                    className="w-full p-2 border rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">ပြီးဆုံးမည့်ရက် *</label>
-                  <input
-                    type="date"
-                    required
-                    value={campEndDate}
-                    onChange={(e) => setCampEndDate(e.target.value)}
-                    className="w-full p-2 border rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">လျာထားဘတ်ဂျက် (MMK)</label>
-                <input
-                  type="number"
-                  value={campBudget}
-                  onChange={(e) => setCampBudget(Number(e.target.value))}
-                  className="w-full p-2 border rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">ရှင်းလင်းချက် / ရည်ရွယ်ချက်</label>
-                <textarea
-                  rows={2}
-                  value={campDesc}
-                  onChange={(e) => setCampDesc(e.target.value)}
-                  placeholder="ကမ်ပိန်းနှင့် ပတ်သက်သည့် အသေးစိတ်ဖော်ပြချက်..."
-                  className="w-full p-2 border rounded-lg"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsCampaignModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-stone-600 hover:bg-stone-50"
-                >
-                  မလုပ်တော့ပါ
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-amber-600 text-white font-bold rounded-xl shadow hover:bg-amber-700"
-                >
-                  သိမ်းဆည်းမည်
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CREATE PROMOTION MODAL */}
-      {isPromoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-base text-stone-900 font-myanmar">
-                ပရိုမိုးရှင်း အသစ်ဖွင့်လှစ်ရန်
-              </h3>
-              <button
-                onClick={() => setIsPromoModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSavePromotion} className="space-y-3 text-xs font-myanmar">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">ပရိုမိုးရှင်း ကုဒ် *</label>
-                  <input
-                    type="text"
-                    required
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="ဥပမာ: THINGYAN10"
-                    className="w-full p-2 border rounded-lg font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">လျှော့စျေး ပုံစံ *</label>
-                  <select
-                    value={promoDiscountType}
-                    onChange={(e) => setPromoDiscountType(e.target.value as any)}
-                    className="w-full p-2 border rounded-lg bg-white"
-                  >
-                    <option value="percentage">ရာခိုင်နှုန်း (%)</option>
-                    <option value="fixed_amount">ငွေသားတန်ဖိုး တိတိ (MMK)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">ပရိုမိုးရှင်း ခေါင်းစဉ် *</label>
-                <input
-                  type="text"
-                  required
-                  value={promoTitle}
-                  onChange={(e) => setPromoTitle(e.target.value)}
-                  placeholder="ဥပမာ: သင်္ကြန် ၁၀% အထူးလျှော့စျေး"
-                  className="w-full p-2 border rounded-lg"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">လျှော့စျေး ပမာဏ *</label>
-                  <input
-                    type="number"
-                    required
-                    value={promoDiscountValue}
-                    onChange={(e) => setPromoDiscountValue(Number(e.target.value))}
-                    className="w-full p-2 border rounded-lg font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">အနည်းဆုံး ငှားရမ်းခ (MMK)</label>
-                  <input
-                    type="number"
-                    value={promoMinFee}
-                    onChange={(e) => setPromoMinFee(Number(e.target.value))}
-                    className="w-full p-2 border rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">စတင်မည့်ရက် *</label>
-                  <input
-                    type="date"
-                    required
-                    value={promoStartDate}
-                    onChange={(e) => setPromoStartDate(e.target.value)}
-                    className="w-full p-2 border rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">ပြီးဆုံးမည့်ရက် *</label>
-                  <input
-                    type="date"
-                    required
-                    value={promoEndDate}
-                    onChange={(e) => setPromoEndDate(e.target.value)}
-                    className="w-full p-2 border rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="promoStacking"
-                  checked={promoAllowStacking}
-                  onChange={(e) => setPromoAllowStacking(e.target.checked)}
-                  className="rounded border-stone-300 text-amber-600 focus:ring-amber-500"
-                />
-                <label htmlFor="promoStacking" className="text-stone-700 font-semibold cursor-pointer">
-                  အခြားပရိုမိုးရှင်းများနှင့် ထပ်ဆင့်အသုံးပြုခွင့် ပေးမည် (Stacking)
-                </label>
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsPromoModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-stone-600 hover:bg-stone-50"
-                >
-                  မလုပ်တော့ပါ
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-amber-600 text-white font-bold rounded-xl shadow hover:bg-amber-700"
-                >
-                  သိမ်းဆည်းမည်
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* CREATE CONTENT MODAL */}
-      {isContentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-base text-stone-900 font-myanmar">
-                အကြောင်းအရာ အသစ်ရေးသားရန်
-              </h3>
-              <button
-                onClick={() => setIsContentModalOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveContent} className="space-y-3 text-xs font-myanmar">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">ပလက်ဖောင်း *</label>
-                  <select
-                    value={contentPlatform}
-                    onChange={(e) => setContentPlatform(e.target.value as any)}
-                    className="w-full p-2 border rounded-lg bg-white"
-                  >
-                    <option value="facebook">Facebook Post</option>
-                    <option value="tiktok">TikTok Caption</option>
-                    <option value="caption">Promotional Caption</option>
-                    <option value="product_description">Product Description</option>
-                    <option value="announcement">Announcement</option>
-                    <option value="notification">Customer Notification</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold text-stone-700 block mb-1">အခြေအနေ *</label>
-                  <select
-                    value={contentStatus}
-                    onChange={(e) => setContentStatus(e.target.value as any)}
-                    className="w-full p-2 border rounded-lg bg-white"
-                  >
-                    <option value="published">ထုတ်ဝေပြီး (Published)</option>
-                    <option value="draft">မူကြမ်း (Draft)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">ခေါင်းစဉ် *</label>
-                <input
-                  type="text"
-                  required
-                  value={contentTitle}
-                  onChange={(e) => setContentTitle(e.target.value)}
-                  placeholder="ဥပမာ: သင်္ကြန် ရတနာ အလှပြိုင်ပွဲ ပို့စ်"
-                  className="w-full p-2 border rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">မြန်မာစာ စာသား *</label>
-                <textarea
-                  rows={4}
-                  required
-                  value={contentBodyBurmese}
-                  onChange={(e) => setContentBodyBurmese(e.target.value)}
-                  placeholder="လူမှုကွန်ရက်တွင် တင်မည့် စာသားအပြည့်အစုံ..."
-                  className="w-full p-2 border rounded-lg font-myanmar"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-stone-700 block mb-1">အင်္ဂလိပ်ဘာသာပြန် (ရွေးချယ်နိုင်သည်)</label>
-                <textarea
-                  rows={2}
-                  value={contentBodyEnglish}
-                  onChange={(e) => setContentBodyEnglish(e.target.value)}
-                  placeholder="English translation..."
-                  className="w-full p-2 border rounded-lg font-sans"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsContentModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-stone-600 hover:bg-stone-50"
-                >
-                  မလုပ်တော့ပါ
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-amber-600 text-white font-bold rounded-xl shadow hover:bg-amber-700"
-                >
-                  သိမ်းဆည်းမည်
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ContentModal
+        isOpen={isContentModalOpen}
+        contentPlatform={contentPlatform}
+        contentStatus={contentStatus}
+        contentTitle={contentTitle}
+        contentBodyBurmese={contentBodyBurmese}
+        contentBodyEnglish={contentBodyEnglish}
+        setContentPlatform={setContentPlatform}
+        setContentStatus={setContentStatus}
+        setContentTitle={setContentTitle}
+        setContentBodyBurmese={setContentBodyBurmese}
+        setContentBodyEnglish={setContentBodyEnglish}
+        onClose={() => setIsContentModalOpen(false)}
+        onSubmit={handleSaveContent}
+      />
     </div>
   )
 }
