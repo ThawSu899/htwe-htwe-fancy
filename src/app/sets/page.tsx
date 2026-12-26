@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { PhotoUploadInput } from '@/components/PhotoUploadInput'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { setsDal } from '@/lib/dal/sets'
@@ -436,16 +437,18 @@ export default function SetsPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-stone-700 font-myanmar block">
-                  ဓာတ်ပုံ (Photo URL)
+                <label className="font-semibold text-stone-700 font-myanmar block mb-1">
+                  ဓာတ်ပုံ
                 </label>
-                <input
-                  type="url"
-                  value={formPhotoUrl}
-                  onChange={(e) => setFormPhotoUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full mt-1 p-2 border rounded-xl font-sans focus:ring-2 focus:ring-amber-500 outline-none"
-                />
+                <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                  <PhotoUploadInput
+                    value={formPhotoUrl}
+                    onChange={setFormPhotoUrl}
+                    bucket="item-photos"
+                    prefix={formCode.trim() || 'set'}
+                    placeholder="https://..."
+                  />
+                </div>
               </div>
 
               {/* Items Picker */}

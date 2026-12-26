@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { useApp } from '@/context/AppContext'
+import { SyncQueueAndBackupPanel } from '@/components/audit/SyncQueueAndBackupPanel'
 import { mm } from '@/lib/i18n/mm'
 import { auditDal } from '@/lib/dal/audit'
 import { AuditLog } from '@/types/database'
@@ -97,6 +98,9 @@ export default function AuditPage() {
           </p>
         </div>
       </div>
+
+      {/* Offline Sync Queue Inspector & Local JSON Backup */}
+      <SyncQueueAndBackupPanel />
 
       {/* Table Filters */}
       <div className="flex space-x-2 overflow-x-auto pb-1 scrollbar-none">

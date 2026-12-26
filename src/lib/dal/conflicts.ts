@@ -1,43 +1,54 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { OfflineConflict } from '@/types/database'
 import { computeBlockedRange, toPostgresDaterange } from '@/lib/logic/booking'
+import {
+  isConstraintOrValidationError,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
+} from '@/lib/dal/offlineHelpers'
 
 export const conflictsDal = {
   async getConflicts(status: 'pending' | 'approved' | 'resolved' | 'rejected' | 'all' = 'pending'): Promise<OfflineConflict[]> {
-    if (!isSupabaseConfigured()) return []
+    if (!isSupabaseConfigured() || shouldSkipRemoteFetch()) return []
 
-    let query = supabase
-      .from('offline_conflicts')
-      .select(`
-        *,
-        customer:customers (*),
-        item:items (*),
-        existing_rental:rentals!existing_rental_id (
-          id,
-          pickup_date,
-          return_date,
-          rental_fee,
-          status,
-          customer:customers (name, phone)
-        ),
-        contending_rental:rentals!contending_rental_id (
-          id,
-          pickup_date,
-          return_date,
-          rental_fee,
-          status,
-          customer:customers (name, phone)
-        )
-      `)
-      .order('created_at', { ascending: false })
+    try {
+      let query = supabase
+        .from('offline_conflicts')
+        .select(`
+          *,
+          customer:customers (*),
+          item:items (*),
+          existing_rental:rentals!existing_rental_id (
+            id,
+            pickup_date,
+            return_date,
+            rental_fee,
+            status,
+            customer:customers (name, phone)
+          ),
+          contending_rental:rentals!contending_rental_id (
+            id,
+            pickup_date,
+            return_date,
+            rental_fee,
+            status,
+            customer:customers (name, phone)
+          )
+        `)
+        .order('created_at', { ascending: false })
 
-    if (status !== 'all') {
-      query = query.eq('status', status)
+      if (status !== 'all') {
+        query = query.eq('status', status)
+      }
+
+      const { data, error } = await query
+      if (error) throw error
+      return (data || []) as OfflineConflict[]
+    } catch (err) {
+      if (!isConstraintOrValidationError(err)) markBackendOffline()
+      console.warn('[conflictsDal] Remote getConflicts failed, returning empty list:', err)
+      return []
     }
-
-    const { data, error } = await query
-    if (error) throw error
-    return (data || []) as OfflineConflict[]
   },
 
   async resolveConflictReassignItem(

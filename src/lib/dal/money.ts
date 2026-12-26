@@ -1,5 +1,10 @@
 import { OwnerFinancialDashboard, MoneyReport, UserRole } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import {
+  isConstraintOrValidationError,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
+} from '@/lib/dal/offlineHelpers'
 import { rentalsDal } from './rentals'
 import { itemsDal } from './items'
 
@@ -9,14 +14,19 @@ export const moneyDal = {
     endDate = '2099-12-31',
     role: UserRole = 'owner'
   ): Promise<OwnerFinancialDashboard> {
-    if (isSupabaseConfigured()) {
-      // Direct call to server-side RPC get_owner_financial_dashboard
-      const { data, error } = await supabase.rpc('get_owner_financial_dashboard', {
-        p_start_date: startDate,
-        p_end_date: endDate,
-      })
-      if (error) throw error
-      return data as OwnerFinancialDashboard
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
+      try {
+        // Direct call to server-side RPC get_owner_financial_dashboard
+        const { data, error } = await supabase.rpc('get_owner_financial_dashboard', {
+          p_start_date: startDate,
+          p_end_date: endDate,
+        })
+        if (error) throw error
+        return data as OwnerFinancialDashboard
+      } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
+        console.warn('[moneyDal] Remote dashboard RPC failed, falling back to local cache:', err)
+      }
     }
 
     // Demo Mode Fallback ONLY

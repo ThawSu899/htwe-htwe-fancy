@@ -3,6 +3,7 @@
 import { Campaign, Promotion, PromotionUsage, MarketingContent } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { isConstraintOrValidationError, markBackendOffline, shouldSkipRemoteFetch } from '@/lib/dal/offlineHelpers'
+import { loadLocalArray, saveLocalArray } from '@/lib/offline/localStore'
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -15,11 +16,27 @@ function generateUuid(): string {
   })
 }
 
-// In-memory store fallback
-let inMemoryCampaigns: Campaign[] = []
-let inMemoryPromotions: Promotion[] = []
-let inMemoryUsages: PromotionUsage[] = []
-let inMemoryContents: MarketingContent[] = []
+const MKT_KEYS = {
+  campaigns: 'hh_offline_campaigns_v1',
+  promotions: 'hh_offline_promotions_v1',
+  usages: 'hh_offline_promo_usages_v1',
+  contents: 'hh_offline_marketing_contents_v1',
+}
+
+// SSR-safe localStorage-backed caches so offline marketing edits survive refresh
+let campaignsCache: Campaign[] | null = null
+let promotionsCache: Promotion[] | null = null
+let usagesCache: PromotionUsage[] | null = null
+let contentsCache: MarketingContent[] | null = null
+
+const getCampaignsStore = () => (campaignsCache ??= loadLocalArray<Campaign>(MKT_KEYS.campaigns, []))
+const saveCampaignsStore = (next: Campaign[]) => { campaignsCache = next; saveLocalArray(MKT_KEYS.campaigns, next) }
+const getPromotionsStore = () => (promotionsCache ??= loadLocalArray<Promotion>(MKT_KEYS.promotions, []))
+const savePromotionsStore = (next: Promotion[]) => { promotionsCache = next; saveLocalArray(MKT_KEYS.promotions, next) }
+const getUsagesStore = () => (usagesCache ??= loadLocalArray<PromotionUsage>(MKT_KEYS.usages, []))
+const saveUsagesStore = (next: PromotionUsage[]) => { usagesCache = next; saveLocalArray(MKT_KEYS.usages, next) }
+const getContentsStore = () => (contentsCache ??= loadLocalArray<MarketingContent>(MKT_KEYS.contents, []))
+const saveContentsStore = (next: MarketingContent[]) => { contentsCache = next; saveLocalArray(MKT_KEYS.contents, next) }
 
 export const marketingDal = {
   // -------------------------------------------------------------
@@ -38,7 +55,7 @@ export const marketingDal = {
         const { data, error } = await q
         if (error) throw error
         if (data) {
-          inMemoryCampaigns = data as Campaign[]
+          saveCampaignsStore(data as Campaign[])
           return data as Campaign[]
         }
       } catch (err) {
@@ -47,8 +64,8 @@ export const marketingDal = {
       }
     }
     return includeDeleted 
-      ? inMemoryCampaigns 
-      : inMemoryCampaigns.filter((c) => !c.deleted_at)
+      ? getCampaignsStore()
+      : getCampaignsStore().filter((c) => !c.deleted_at)
   },
 
   async getCampaignById(id: string): Promise<Campaign | null> {
@@ -67,7 +84,7 @@ export const marketingDal = {
         console.warn('[marketingDal] getCampaignById remote failed:', err)
       }
     }
-    return inMemoryCampaigns.find((c) => c.id === id && !c.deleted_at) || null
+    return getCampaignsStore().find((c) => c.id === id && !c.deleted_at) || null
   },
 
   async createCampaign(campaign: Omit<Campaign, 'id' | 'created_at' | 'updated_at' | 'deleted_at'>): Promise<Campaign> {
@@ -94,7 +111,7 @@ export const marketingDal = {
       deleted_at: null,
       promotions: [],
     }
-    inMemoryCampaigns.unshift(newCampaign)
+    const list = getCampaignsStore(); list.unshift(newCampaign); saveCampaignsStore(list)
     return newCampaign
   },
 
@@ -115,14 +132,12 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryCampaigns.findIndex((c) => c.id === id)
+    const list = getCampaignsStore()
+    const idx = list.findIndex((c) => c.id === id)
     if (idx === -1) throw new Error(`Campaign ${id} not found`)
-    const updated: Campaign = {
-      ...inMemoryCampaigns[idx],
-      ...updates,
-      updated_at: now,
-    }
-    inMemoryCampaigns[idx] = updated
+    const updated: Campaign = { ...list[idx], ...updates, updated_at: now }
+    list[idx] = updated
+    saveCampaignsStore(list)
     return updated
   },
 
@@ -141,10 +156,11 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryCampaigns.findIndex((c) => c.id === id)
+    const list = getCampaignsStore()
+    const idx = list.findIndex((c) => c.id === id)
     if (idx !== -1) {
-      inMemoryCampaigns[idx].deleted_at = now
-      inMemoryCampaigns[idx].status = 'completed'
+      list[idx] = { ...list[idx], deleted_at: now, status: 'completed' }
+      saveCampaignsStore(list)
     }
   },
 
@@ -165,7 +181,7 @@ export const marketingDal = {
         const { data, error } = await q
         if (error) throw error
         if (data) {
-          inMemoryPromotions = data as Promotion[]
+          savePromotionsStore(data as Promotion[])
           return data as Promotion[]
         }
       } catch (err) {
@@ -174,8 +190,8 @@ export const marketingDal = {
       }
     }
     return includeInactive 
-      ? inMemoryPromotions.filter((p) => !p.deleted_at) 
-      : inMemoryPromotions.filter((p) => !p.deleted_at && p.is_active)
+      ? getPromotionsStore().filter((p) => !p.deleted_at)
+      : getPromotionsStore().filter((p) => !p.deleted_at && p.is_active)
   },
 
   async getPromotionByCode(code: string): Promise<Promotion | null> {
@@ -195,7 +211,7 @@ export const marketingDal = {
         console.warn('[marketingDal] getPromotionByCode remote failed:', err)
       }
     }
-    return inMemoryPromotions.find((p) => p.code.toUpperCase() === cleanCode && !p.deleted_at) || null
+    return getPromotionsStore().find((p) => p.code.toUpperCase() === cleanCode && !p.deleted_at) || null
   },
 
   async createPromotion(promo: Omit<Promotion, 'id' | 'created_at' | 'updated_at' | 'deleted_at' | 'used_count'>): Promise<Promotion> {
@@ -227,7 +243,7 @@ export const marketingDal = {
       updated_at: now,
       deleted_at: null,
     }
-    inMemoryPromotions.unshift(newPromo)
+    const list = getPromotionsStore(); list.unshift(newPromo); savePromotionsStore(list)
     return newPromo
   },
 
@@ -248,14 +264,12 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryPromotions.findIndex((p) => p.id === id)
+    const list = getPromotionsStore()
+    const idx = list.findIndex((p) => p.id === id)
     if (idx === -1) throw new Error(`Promotion ${id} not found`)
-    const updated: Promotion = {
-      ...inMemoryPromotions[idx],
-      ...updates,
-      updated_at: now,
-    }
-    inMemoryPromotions[idx] = updated
+    const updated: Promotion = { ...list[idx], ...updates, updated_at: now }
+    list[idx] = updated
+    savePromotionsStore(list)
     return updated
   },
 
@@ -274,10 +288,11 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryPromotions.findIndex((p) => p.id === id)
+    const list = getPromotionsStore()
+    const idx = list.findIndex((p) => p.id === id)
     if (idx !== -1) {
-      inMemoryPromotions[idx].deleted_at = now
-      inMemoryPromotions[idx].is_active = false
+      list[idx] = { ...list[idx], deleted_at: now, is_active: false }
+      savePromotionsStore(list)
     }
   },
 
@@ -317,11 +332,13 @@ export const marketingDal = {
       id: generateUuid(),
       applied_at: now,
     }
-    inMemoryUsages.unshift(newUsage)
+    const uList = getUsagesStore(); uList.unshift(newUsage); saveUsagesStore(uList)
 
-    const promoIdx = inMemoryPromotions.findIndex((p) => p.id === usage.promotion_id)
+    const pList = getPromotionsStore()
+    const promoIdx = pList.findIndex((p) => p.id === usage.promotion_id)
     if (promoIdx !== -1) {
-      inMemoryPromotions[promoIdx].used_count += 1
+      pList[promoIdx] = { ...pList[promoIdx], used_count: pList[promoIdx].used_count + 1 }
+      savePromotionsStore(pList)
     }
 
     return newUsage
@@ -336,7 +353,7 @@ export const marketingDal = {
           .order('applied_at', { ascending: false })
         if (error) throw error
         if (data) {
-          inMemoryUsages = data as PromotionUsage[]
+          saveUsagesStore(data as PromotionUsage[])
           return data as PromotionUsage[]
         }
       } catch (err) {
@@ -344,7 +361,7 @@ export const marketingDal = {
         console.warn('[marketingDal] getPromotionUsages remote failed:', err)
       }
     }
-    return inMemoryUsages
+    return [...getUsagesStore()]
   },
 
   // -------------------------------------------------------------
@@ -363,7 +380,7 @@ export const marketingDal = {
         const { data, error } = await q
         if (error) throw error
         if (data) {
-          inMemoryContents = data as MarketingContent[]
+          saveContentsStore(data as MarketingContent[])
           return data as MarketingContent[]
         }
       } catch (err) {
@@ -372,8 +389,8 @@ export const marketingDal = {
       }
     }
     return includeDeleted 
-      ? inMemoryContents 
-      : inMemoryContents.filter((c) => !c.deleted_at)
+      ? getContentsStore()
+      : getContentsStore().filter((c) => !c.deleted_at)
   },
 
   async createMarketingContent(content: Omit<MarketingContent, 'id' | 'created_at' | 'updated_at' | 'deleted_at'>): Promise<MarketingContent> {
@@ -399,7 +416,7 @@ export const marketingDal = {
       updated_at: now,
       deleted_at: null,
     }
-    inMemoryContents.unshift(newContent)
+    const list = getContentsStore(); list.unshift(newContent); saveContentsStore(list)
     return newContent
   },
 
@@ -420,14 +437,12 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryContents.findIndex((c) => c.id === id)
+    const list = getContentsStore()
+    const idx = list.findIndex((c) => c.id === id)
     if (idx === -1) throw new Error(`MarketingContent ${id} not found`)
-    const updated: MarketingContent = {
-      ...inMemoryContents[idx],
-      ...updates,
-      updated_at: now,
-    }
-    inMemoryContents[idx] = updated
+    const updated: MarketingContent = { ...list[idx], ...updates, updated_at: now }
+    list[idx] = updated
+    saveContentsStore(list)
     return updated
   },
 
@@ -446,10 +461,11 @@ export const marketingDal = {
       }
     }
 
-    const idx = inMemoryContents.findIndex((c) => c.id === id)
+    const list = getContentsStore()
+    const idx = list.findIndex((c) => c.id === id)
     if (idx !== -1) {
-      inMemoryContents[idx].deleted_at = now
-      inMemoryContents[idx].status = 'archived'
+      list[idx] = { ...list[idx], deleted_at: now, status: 'archived' }
+      saveContentsStore(list)
     }
   },
 }

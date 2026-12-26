@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { PhotoUploadInput } from '@/components/PhotoUploadInput'
+import { RentalVoucherModal } from '@/components/RentalVoucherModal'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
 import { customersDal } from '@/lib/dal/customers'
 import { rentalsDal } from '@/lib/dal/rentals'
-import { Customer, Item, ItemStaffView } from '@/types/database'
+import { Customer, Item, ItemStaffView, Rental } from '@/types/database'
 import {
   checkItemAvailability,
   parsePostgresDaterange,
@@ -32,6 +33,7 @@ export default function NewRentalPage() {
   const router = useRouter()
   const { formatCurrency, formatDate, formatNumber } = useApp()
   const { showError, showToast } = useFeedback()
+  const [createdRental, setCreatedRental] = useState<Rental | null>(null)
 
   // Step state
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
@@ -162,7 +164,7 @@ export default function NewRentalPage() {
 
     setIsSubmitting(true)
     try {
-      await rentalsDal.createRental({
+      const created = await rentalsDal.createRental({
         customer_id: customer.id,
         pickup_date: pickupDate,
         return_date: returnDate,
@@ -182,7 +184,29 @@ export default function NewRentalPage() {
         showToast('အော့ဖ်လိုင်းအဖြစ် အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက စနစ်သို့ အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။', 'info')
       }
 
-      router.push('/')
+      const hydratedRental: Rental = {
+        ...created,
+        customer: created.customer || customer,
+        rental_items:
+          created.rental_items && created.rental_items.length > 0
+            ? created.rental_items.map((ri) => ({
+                ...ri,
+                item:
+                  ri.item ||
+                  selectedItems.find((s) => s.item.id === ri.item_id)?.item,
+              }))
+            : selectedItems.map((s, idx) => ({
+                id: `ri-local-${idx}`,
+                rental_id: created.id,
+                item_id: s.item.id,
+                pieces_out: s.pieces_out,
+                condition_out: 'good',
+                photo_out_url: s.photo_out_url || null,
+                is_active: true,
+                item: s.item,
+              })),
+      }
+      setCreatedRental(hydratedRental)
     } catch (err: unknown) {
       showError(`ငှားရမ်းမှု သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     } finally {
@@ -678,6 +702,16 @@ export default function NewRentalPage() {
           </div>
         </div>
       )}
+
+      <RentalVoucherModal
+        isOpen={Boolean(createdRental)}
+        onClose={() => {
+          setCreatedRental(null)
+          router.push('/')
+        }}
+        rental={createdRental}
+        title="ငှားရမ်းမှု အသစ် ဘောင်ချာ"
+      />
     </div>
   )
 }

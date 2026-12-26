@@ -8,7 +8,13 @@ import {
   RentalOperationalChecklist,
 } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import {
+  isConstraintOrValidationError,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
+} from '@/lib/dal/offlineHelpers'
 import { format } from 'date-fns'
+import { loadLocalArray, saveLocalArray } from '@/lib/offline/localStore'
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -21,19 +27,38 @@ function generateUuid(): string {
   })
 }
 
-// In-memory fallbacks
-let inMemoryRegisters: DailyCashRegister[] = []
-let inMemoryAdjustments: DailyCashAdjustment[] = []
-let inMemoryMovements: JewelryMovement[] = []
-let inMemoryTasks: DailyTask[] = []
-let inMemoryChecklists: RentalOperationalChecklist[] = []
+const OPS_KEYS = {
+  registers: 'hh_offline_ops_registers_v1',
+  adjustments: 'hh_offline_ops_adjustments_v1',
+  movements: 'hh_offline_ops_movements_v1',
+  tasks: 'hh_offline_ops_tasks_v1',
+  checklists: 'hh_offline_ops_checklists_v1',
+}
+
+// SSR-safe localStorage-backed caches so offline entries survive browser refreshes
+let registersCache: DailyCashRegister[] | null = null
+let adjustmentsCache: DailyCashAdjustment[] | null = null
+let movementsCache: JewelryMovement[] | null = null
+let tasksCache: DailyTask[] | null = null
+let checklistsCache: RentalOperationalChecklist[] | null = null
+
+const getRegisters = () => (registersCache ??= loadLocalArray<DailyCashRegister>(OPS_KEYS.registers, []))
+const saveRegisters = (next: DailyCashRegister[]) => { registersCache = next; saveLocalArray(OPS_KEYS.registers, next) }
+const getAdjustments = () => (adjustmentsCache ??= loadLocalArray<DailyCashAdjustment>(OPS_KEYS.adjustments, []))
+const saveAdjustments = (next: DailyCashAdjustment[]) => { adjustmentsCache = next; saveLocalArray(OPS_KEYS.adjustments, next) }
+const getMovements = () => (movementsCache ??= loadLocalArray<JewelryMovement>(OPS_KEYS.movements, []))
+const saveMovements = (next: JewelryMovement[]) => { movementsCache = next; saveLocalArray(OPS_KEYS.movements, next) }
+const getTasks = () => (tasksCache ??= loadLocalArray<DailyTask>(OPS_KEYS.tasks, []))
+const saveTasks = (next: DailyTask[]) => { tasksCache = next; saveLocalArray(OPS_KEYS.tasks, next) }
+const getChecklists = () => (checklistsCache ??= loadLocalArray<RentalOperationalChecklist>(OPS_KEYS.checklists, []))
+const saveChecklists = (next: RentalOperationalChecklist[]) => { checklistsCache = next; saveLocalArray(OPS_KEYS.checklists, next) }
 
 export const operationsDal = {
   // -------------------------------------------------------------
   // DAILY CASH REGISTER
   // -------------------------------------------------------------
   async getDailyCashRegister(date: string): Promise<DailyCashRegister | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_cash_registers')
@@ -43,12 +68,13 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyCashRegister
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] getDailyCashRegister remote failed:', err)
       }
     }
-    const found = inMemoryRegisters.find((r) => r.date === date)
+    const found = getRegisters().find((r) => r.date === date)
     if (found) {
-      found.adjustments = inMemoryAdjustments.filter((a) => a.date === date)
+      found.adjustments = getAdjustments().filter((a) => a.date === date)
       return found
     }
     return null
@@ -75,7 +101,7 @@ export const operationsDal = {
       closed_at: null,
     }
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_cash_registers')
@@ -85,6 +111,7 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyCashRegister
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] createTodayCashRegister remote failed:', err)
       }
     }
@@ -96,13 +123,13 @@ export const operationsDal = {
       updated_at: new Date().toISOString(),
       adjustments: [],
     }
-    inMemoryRegisters.unshift(localReg)
+    const regs = getRegisters(); regs.unshift(localReg); saveRegisters(regs)
     return localReg
   },
 
   async recordCashAdjustment(adjustment: Omit<DailyCashAdjustment, 'id' | 'created_at'>): Promise<DailyCashAdjustment> {
     const now = new Date().toISOString()
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_cash_adjustments')
@@ -135,6 +162,7 @@ export const operationsDal = {
 
         if (data) return data as DailyCashAdjustment
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] recordCashAdjustment remote failed:', err)
       }
     }
@@ -144,9 +172,10 @@ export const operationsDal = {
       id: generateUuid(),
       created_at: now,
     }
-    inMemoryAdjustments.unshift(localAdj)
+    const adjs = getAdjustments(); adjs.unshift(localAdj); saveAdjustments(adjs)
 
-    const reg = inMemoryRegisters.find((r) => r.date === adjustment.date)
+    const regs = getRegisters()
+    const reg = regs.find((r) => r.date === adjustment.date)
     if (reg) {
       reg.cash_adjustments = Number(reg.cash_adjustments || 0) + Number(adjustment.amount)
       reg.expected_closing_cash = Number(reg.opening_cash) +
@@ -156,6 +185,7 @@ export const operationsDal = {
         Number(reg.cash_refunds) +
         Number(reg.cash_adjustments)
       reg.cash_difference = Number(reg.actual_closing_cash) - Number(reg.expected_closing_cash)
+      saveRegisters(regs)
     }
 
     return localAdj
@@ -181,7 +211,7 @@ export const operationsDal = {
       updated_at: now,
     }
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_cash_registers')
@@ -192,24 +222,24 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyCashRegister
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] closeDailyCashRegister remote failed:', err)
       }
     }
 
-    const regIdx = inMemoryRegisters.findIndex((r) => r.id === register.id)
+    const regs = getRegisters()
+    const regIdx = regs.findIndex((r) => r.id === register.id)
     if (regIdx !== -1) {
-      inMemoryRegisters[regIdx] = {
-        ...inMemoryRegisters[regIdx],
-        ...updates,
-      }
-      return inMemoryRegisters[regIdx]
+      regs[regIdx] = { ...regs[regIdx], ...updates }
+      saveRegisters(regs)
+      return regs[regIdx]
     }
 
     return { ...register, ...updates }
   },
 
   async getCashRegisterHistory(limit = 30): Promise<DailyCashRegister[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_cash_registers')
@@ -219,17 +249,18 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyCashRegister[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] getCashRegisterHistory remote failed:', err)
       }
     }
-    return inMemoryRegisters.slice(0, limit)
+    return getRegisters().slice(0, limit)
   },
 
   // -------------------------------------------------------------
   // JEWELRY MOVEMENT TRACKING
   // -------------------------------------------------------------
   async getJewelryMovements(itemId?: string, limit = 50): Promise<JewelryMovement[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let q = supabase
           .from('jewelry_movements')
@@ -243,13 +274,13 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as JewelryMovement[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] getJewelryMovements remote failed:', err)
       }
     }
 
-    const filtered = itemId 
-      ? inMemoryMovements.filter((m) => m.item_id === itemId) 
-      : inMemoryMovements
+    const allMoves = getMovements()
+    const filtered = itemId ? allMoves.filter((m) => m.item_id === itemId) : allMoves
     return filtered.slice(0, limit)
   },
 
@@ -260,7 +291,7 @@ export const operationsDal = {
       actor: movement.actor || 'Staff Account',
     }
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('jewelry_movements')
@@ -270,6 +301,7 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as JewelryMovement
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] recordJewelryMovement remote failed:', err)
       }
     }
@@ -279,7 +311,7 @@ export const operationsDal = {
       id: generateUuid(),
       timestamp: now,
     }
-    inMemoryMovements.unshift(localMove)
+    const moves = getMovements(); moves.unshift(localMove); saveMovements(moves)
     return localMove
   },
 
@@ -288,7 +320,7 @@ export const operationsDal = {
   // -------------------------------------------------------------
   async getDailyTasks(dateStr?: string): Promise<DailyTask[]> {
     const targetDate = dateStr || format(new Date(), 'yyyy-MM-dd')
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_tasks')
@@ -298,10 +330,11 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyTask[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] getDailyTasks remote failed:', err)
       }
     }
-    return inMemoryTasks.filter((t) => t.date === targetDate)
+    return getTasks().filter((t) => t.date === targetDate)
   },
 
   async createDailyTask(task: Omit<DailyTask, 'id' | 'created_at'>): Promise<DailyTask> {
@@ -311,7 +344,7 @@ export const operationsDal = {
       actor: task.actor || 'Staff Account',
     }
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_tasks')
@@ -321,6 +354,7 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyTask
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] createDailyTask remote failed:', err)
       }
     }
@@ -330,12 +364,12 @@ export const operationsDal = {
       id: generateUuid(),
       created_at: now,
     }
-    inMemoryTasks.push(localTask)
+    const tasks = getTasks(); tasks.push(localTask); saveTasks(tasks)
     return localTask
   },
 
   async updateDailyTask(id: string, updates: Partial<DailyTask>): Promise<DailyTask> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('daily_tasks')
@@ -346,34 +380,38 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as DailyTask
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] updateDailyTask remote failed:', err)
       }
     }
 
-    const idx = inMemoryTasks.findIndex((t) => t.id === id)
+    const tasks = getTasks()
+    const idx = tasks.findIndex((t) => t.id === id)
     if (idx === -1) throw new Error(`Task ${id} not found`)
-    inMemoryTasks[idx] = { ...inMemoryTasks[idx], ...updates }
-    return inMemoryTasks[idx]
+    tasks[idx] = { ...tasks[idx], ...updates }
+    saveTasks(tasks)
+    return tasks[idx]
   },
 
   async deleteDailyTask(id: string): Promise<void> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { error } = await supabase.from('daily_tasks').delete().eq('id', id)
         if (error) throw error
         return
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] deleteDailyTask remote failed:', err)
       }
     }
-    inMemoryTasks = inMemoryTasks.filter((t) => t.id !== id)
+    saveTasks(getTasks().filter((t) => t.id !== id))
   },
 
   // -------------------------------------------------------------
   // RENTAL OPERATIONAL CHECKLISTS
   // -------------------------------------------------------------
   async getRentalChecklist(rentalId: string): Promise<RentalOperationalChecklist | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('rental_operational_checklists')
@@ -383,10 +421,11 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as RentalOperationalChecklist
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] getRentalChecklist remote failed:', err)
       }
     }
-    return inMemoryChecklists.find((c) => c.rental_id === rentalId) || null
+    return getChecklists().find((c) => c.rental_id === rentalId) || null
   },
 
   async saveRentalChecklist(
@@ -399,7 +438,7 @@ export const operationsDal = {
       updated_at: now,
     }
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('rental_operational_checklists')
@@ -409,18 +448,17 @@ export const operationsDal = {
         if (error) throw error
         if (data) return data as RentalOperationalChecklist
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[operationsDal] saveRentalChecklist remote failed:', err)
       }
     }
 
-    const idx = inMemoryChecklists.findIndex((c) => c.rental_id === checklist.rental_id)
+    const lists = getChecklists()
+    const idx = lists.findIndex((c) => c.rental_id === checklist.rental_id)
     if (idx !== -1) {
-      inMemoryChecklists[idx] = {
-        ...inMemoryChecklists[idx],
-        ...payload,
-        updated_at: now,
-      }
-      return inMemoryChecklists[idx]
+      lists[idx] = { ...lists[idx], ...payload, updated_at: now }
+      saveChecklists(lists)
+      return lists[idx]
     }
 
     const localChecklist: RentalOperationalChecklist = {
@@ -429,7 +467,8 @@ export const operationsDal = {
       created_at: now,
       updated_at: now,
     }
-    inMemoryChecklists.push(localChecklist)
+    lists.push(localChecklist)
+    saveChecklists(lists)
     return localChecklist
   },
 }

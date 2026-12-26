@@ -10,6 +10,7 @@ import { rentalsDal } from '@/lib/dal/rentals'
 import { analyticsDal, MainDashboardKPIs } from '@/lib/dal/analytics'
 import { Rental } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
+import { buildBurmeseMessage } from '@/lib/crm/messageTemplates'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   RotateCcw,
@@ -28,12 +29,15 @@ import {
   ShieldAlert,
   BarChart3,
   FileText,
+  Copy,
+  Check,
 } from 'lucide-react'
 
 export default function MainDashboardPage() {
   const { formatDate } = useApp()
-  const { showError } = useFeedback()
+  const { showError, showSuccess } = useFeedback()
   const [todayIso, setTodayIso] = useState<string>('')
+  const [copiedReminderId, setCopiedReminderId] = useState<string | null>(null)
   const [rentals, setRentals] = useState<Rental[]>([])
   const [kpis, setKpis] = useState<MainDashboardKPIs>({
     totalItems: 0,
@@ -99,6 +103,47 @@ export default function MainDashboardPage() {
       await loadData()
     } catch (err: unknown) {
       showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
+    }
+  }
+
+  const handleCopyReminder = async (
+    rental: Rental,
+    templateType: 'upcoming_return_reminder' | 'overdue_return_notification',
+    daysOverdue?: number
+  ) => {
+    try {
+      const itemNames = (rental.rental_items || [])
+        .map((ri) => ri.item?.name || ri.item?.code)
+        .filter(Boolean)
+        .join('၊ ')
+      const text = buildBurmeseMessage(templateType, {
+        customerName: rental.customer?.name || 'ဖောက်သည်',
+        customerPhone: rental.customer?.phone,
+        rentalId: rental.id,
+        itemNames: itemNames || undefined,
+        pickupDate: formatDate(rental.pickup_date),
+        returnDate: formatDate(rental.return_date),
+        daysOverdue,
+      })
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopiedReminderId(rental.id)
+      showSuccess('သတိပေးစာ ကူးယူပြီးပါပြီ')
+      window.setTimeout(() => {
+        setCopiedReminderId((curr) => (curr === rental.id ? null : curr))
+      }, 2000)
+    } catch {
+      showError('သတိပေးစာ ကူးယူရာတွင် မအောင်မြင်ပါ')
     }
   }
 
@@ -384,12 +429,31 @@ export default function MainDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyReminder(rental, 'overdue_return_notification', daysLate)
+                    }
+                    className="flex-1 bg-white hover:bg-red-100 text-red-800 border border-red-300 font-bold py-2.5 px-3 rounded-xl text-xs active:scale-95 transition font-myanmar flex items-center justify-center space-x-1"
+                  >
+                    {copiedReminderId === rental.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>ကူးယူပြီး</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>သတိပေးစာ ကူးယူရန်</span>
+                      </>
+                    )}
+                  </button>
                   <Link
                     href={`/rentals/${rental.id}/return`}
-                    className="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
+                    className="flex-1 text-center bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
                   >
-                    <span>{mm.actions.returnItem} စစ်ဆေးလက်ခံမည်</span>
+                    <span>{mm.actions.returnItem}</span>
                     <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </Link>
                 </div>
@@ -460,13 +524,32 @@ export default function MainDashboardPage() {
                   </div>
                 </div>
 
-                <Link
-                  href={`/rentals/${rental.id}/return`}
-                  className="w-full text-center bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
-                >
-                  <span>{mm.actions.returnItem} စစ်ဆေးမည်</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyReminder(rental, 'upcoming_return_reminder')}
+                    className="flex-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 px-3 rounded-xl text-xs active:scale-95 transition font-myanmar flex items-center justify-center space-x-1"
+                  >
+                    {copiedReminderId === rental.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>ကူးယူပြီး</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>သတိပေးစာ ကူးယူရန်</span>
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    href={`/rentals/${rental.id}/return`}
+                    className="flex-1 text-center bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
+                  >
+                    <span>{mm.actions.returnItem}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>

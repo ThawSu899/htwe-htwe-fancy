@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { RentalVoucherModal } from '@/components/RentalVoucherModal'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
@@ -24,12 +25,14 @@ import {
   Gem,
   Coins,
   ChevronRight,
+  Receipt,
 } from 'lucide-react'
 
 export default function RentalsListPage() {
   const { formatCurrency, formatDate, formatNumber } = useApp()
   const { showError } = useFeedback()
   const [rentals, setRentals] = useState<Rental[]>([])
+  const [voucherRental, setVoucherRental] = useState<Rental | null>(null)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -327,7 +330,16 @@ export default function RentalsListPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex justify-end space-x-2 pt-1 border-t border-stone-100">
+                <div className="flex flex-wrap justify-end gap-2 pt-1 border-t border-stone-100">
+                  <button
+                    type="button"
+                    onClick={() => setVoucherRental(rental)}
+                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 font-bold rounded-xl text-xs font-myanmar active:scale-95 transition flex items-center space-x-1"
+                  >
+                    <Receipt className="w-3.5 h-3.5 text-amber-700" />
+                    <span>ဘောင်ချာ</span>
+                  </button>
+
                   {isBooked && (
                     <button
                       onClick={() => handleMarkPickedUp(rental.id)}
@@ -378,6 +390,12 @@ export default function RentalsListPage() {
         )}
       </>
       )}
+
+      <RentalVoucherModal
+        isOpen={Boolean(voucherRental)}
+        onClose={() => setVoucherRental(null)}
+        rental={voucherRental}
+      />
     </div>
   )
 }

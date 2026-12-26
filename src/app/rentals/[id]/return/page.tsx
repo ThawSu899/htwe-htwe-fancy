@@ -12,12 +12,14 @@ import { calculateLateFee } from '@/lib/logic/lateFee'
 import { checkPiecesAndCondition } from '@/lib/logic/pieces'
 import { SideBySidePhoto } from '@/components/SideBySidePhoto'
 import { WarningAlert } from '@/components/WarningAlert'
+import { RentalVoucherModal } from '@/components/RentalVoucherModal'
 import { format } from 'date-fns'
 import {
   RotateCcw,
   CheckCircle2,
   Coins,
   AlertCircle,
+  Receipt,
 } from 'lucide-react'
 
 export default function ReturnFlowPage() {
@@ -29,6 +31,7 @@ export default function ReturnFlowPage() {
   const rentalId = params.id as string
   const [rental, setRental] = useState<Rental | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isVoucherOpen, setIsVoucherOpen] = useState(false)
 
   const [actualReturnDate, setActualReturnDate] = useState(
     format(new Date(), 'yyyy-MM-dd')
@@ -407,20 +410,40 @@ export default function ReturnFlowPage() {
         </div>
       </div>
 
-      {/* Completion Button */}
-      <button
-        type="button"
-        disabled={isSubmitting}
-        onClick={handleCompleteReturn}
-        className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm font-myanmar shadow-lg active:scale-95 transition flex items-center justify-center space-x-1.5"
-      >
-        <CheckCircle2 className="w-5 h-5 mr-1" />
-        <span>
-          {isSubmitting
-            ? 'စစ်ဆေးချက် သိမ်းဆည်းနေပါသည်...'
-            : mm.returnFlow.completeReturnAction}
-        </span>
-      </button>
+      {/* Completion Actions */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <button
+          type="button"
+          onClick={() => setIsVoucherOpen(true)}
+          className="sm:w-44 py-3 bg-stone-900 hover:bg-stone-800 text-amber-300 font-bold rounded-xl text-sm font-myanmar shadow active:scale-95 transition flex items-center justify-center space-x-1.5"
+        >
+          <Receipt className="w-4 h-4" />
+          <span>ဘောင်ချာ / Print</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={handleCompleteReturn}
+          className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm font-myanmar shadow-lg active:scale-95 transition flex items-center justify-center space-x-1.5"
+        >
+          <CheckCircle2 className="w-5 h-5 mr-1" />
+          <span>
+            {isSubmitting
+              ? 'စစ်ဆေးချက် သိမ်းဆည်းနေပါသည်...'
+              : mm.returnFlow.completeReturnAction}
+          </span>
+        </button>
+      </div>
+
+      <RentalVoucherModal
+        isOpen={isVoucherOpen}
+        onClose={() => setIsVoucherOpen(false)}
+        rental={rental}
+        damageFeeOverride={damageFee}
+        actualReturnDateOverride={actualReturnDate}
+        title="ပြန်အပ်မှု ဘောင်ချာ"
+      />
     </div>
   )
 }

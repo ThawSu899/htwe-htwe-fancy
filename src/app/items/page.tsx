@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { PhotoUploadInput } from '@/components/PhotoUploadInput'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
@@ -594,16 +595,18 @@ export default function ItemsPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-stone-700 font-myanmar">
-                  {mm.items.photo} (URL)
+                <label className="font-semibold text-stone-700 font-myanmar block mb-1">
+                  {mm.items.photo}
                 </label>
-                <input
-                  type="url"
-                  value={formPhotoUrl}
-                  onChange={(e) => setFormPhotoUrl(e.target.value)}
-                  className="w-full mt-1 p-2 border rounded-lg"
-                  placeholder="https://..."
-                />
+                <div className="p-2.5 rounded-xl border border-stone-200 bg-stone-50">
+                  <PhotoUploadInput
+                    value={formPhotoUrl}
+                    onChange={setFormPhotoUrl}
+                    bucket="item-photos"
+                    prefix={formCode.trim() || 'item'}
+                    placeholder="https://..."
+                  />
+                </div>
               </div>
 
               <div>

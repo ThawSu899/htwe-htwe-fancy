@@ -30,3 +30,47 @@ body {
     rgba(168, 162, 158, 0.25) 12px
   );
 }
+
+/* Thermal Receipt Printing (58mm / 80mm) */
+@media print {
+  @page {
+    margin: 2mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #hh-thermal-receipt,
+  #hh-thermal-receipt * {
+    visibility: visible !important;
+  }
+
+  #hh-thermal-receipt {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+    margin: 0 !important;
+  }
+
+  #hh-thermal-receipt.receipt-58mm {
+    width: 58mm !important;
+    font-size: 10px !important;
+  }
+
+  #hh-thermal-receipt.receipt-80mm {
+    width: 80mm !important;
+    font-size: 12px !important;
+  }
+}
