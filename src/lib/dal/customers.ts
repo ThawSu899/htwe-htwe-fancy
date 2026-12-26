@@ -1,6 +1,7 @@
 import { Customer } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { getCachedCustomers, setCachedCustomers, enqueueOperation } from '@/lib/offline/db'
+import { isConstraintOrValidationError, markBackendOffline, shouldSkipRemoteFetch } from '@/lib/dal/offlineHelpers'
 
 // In-memory mock customers ONLY used in demo mode (no Supabase credentials)
 export const INITIAL_SEED_CUSTOMERS: Customer[] = [
@@ -51,7 +52,7 @@ function generateUuid(): string {
 
 export const customersDal = {
   async getCustomers(): Promise<Customer[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('customers')
@@ -64,6 +65,7 @@ export const customersDal = {
         }
         return data as Customer[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[customersDal] Supabase query failed, falling back to offline cache:', err)
         const cached = await getCachedCustomers()
         if (cached && cached.length > 0) {
@@ -83,7 +85,7 @@ export const customersDal = {
 
   async findCustomerByPhone(phone: string): Promise<Customer | null> {
     const cleanPhone = phone.trim()
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('customers')
@@ -94,6 +96,7 @@ export const customersDal = {
         if (error) throw error
         if (data) return data
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[customersDal] findCustomerByPhone failed on server, checking cache:', err)
       }
     }
@@ -117,7 +120,7 @@ export const customersDal = {
   },
 
   async getCustomerById(id: string): Promise<Customer | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('customers')
@@ -128,6 +131,7 @@ export const customersDal = {
         if (error) throw error
         if (data) return data
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[customersDal] getCustomerById failed on server, checking cache:', err)
       }
     }

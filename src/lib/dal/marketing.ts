@@ -2,6 +2,7 @@
 
 import { Campaign, Promotion, PromotionUsage, MarketingContent } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import { isConstraintOrValidationError, markBackendOffline, shouldSkipRemoteFetch } from '@/lib/dal/offlineHelpers'
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -25,7 +26,7 @@ export const marketingDal = {
   // CAMPAIGNS
   // -------------------------------------------------------------
   async getCampaigns(includeDeleted = false): Promise<Campaign[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let q = supabase
           .from('campaigns')
@@ -41,6 +42,7 @@ export const marketingDal = {
           return data as Campaign[]
         }
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getCampaigns remote failed, fallback:', err)
       }
     }
@@ -50,7 +52,7 @@ export const marketingDal = {
   },
 
   async getCampaignById(id: string): Promise<Campaign | null> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('campaigns')
@@ -61,6 +63,7 @@ export const marketingDal = {
         if (error) throw error
         if (data) return data as Campaign
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getCampaignById remote failed:', err)
       }
     }
@@ -149,7 +152,7 @@ export const marketingDal = {
   // PROMOTIONS
   // -------------------------------------------------------------
   async getPromotions(includeInactive = false): Promise<Promotion[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let q = supabase
           .from('promotions')
@@ -166,6 +169,7 @@ export const marketingDal = {
           return data as Promotion[]
         }
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getPromotions remote failed:', err)
       }
     }
@@ -176,7 +180,7 @@ export const marketingDal = {
 
   async getPromotionByCode(code: string): Promise<Promotion | null> {
     const cleanCode = code.trim().toUpperCase()
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('promotions')
@@ -187,6 +191,7 @@ export const marketingDal = {
         if (error) throw error
         if (data) return data as Promotion
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getPromotionByCode remote failed:', err)
       }
     }
@@ -323,7 +328,7 @@ export const marketingDal = {
   },
 
   async getPromotionUsages(): Promise<PromotionUsage[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('promotion_usages')
@@ -335,6 +340,7 @@ export const marketingDal = {
           return data as PromotionUsage[]
         }
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getPromotionUsages remote failed:', err)
       }
     }
@@ -345,7 +351,7 @@ export const marketingDal = {
   // MARKETING CONTENTS
   // -------------------------------------------------------------
   async getMarketingContents(includeDeleted = false): Promise<MarketingContent[]> {
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let q = supabase
           .from('marketing_contents')
@@ -361,6 +367,7 @@ export const marketingDal = {
           return data as MarketingContent[]
         }
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[marketingDal] getMarketingContents remote failed:', err)
       }
     }

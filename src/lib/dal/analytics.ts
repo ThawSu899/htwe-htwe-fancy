@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
+import { shouldSkipRemoteFetch } from '@/lib/dal/offlineHelpers'
 import { itemsDal } from './items'
 import { rentalsDal } from './rentals'
 import { customersDal } from './customers'
@@ -186,7 +187,7 @@ export const analyticsDal = {
   async getMainDashboardKPIs(): Promise<MainDashboardKPIs> {
     const todayMm = getMyanmarDateStr()
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const [itemsRes, rentalsRes, customersRes] = await Promise.all([
           supabase.from('items').select('id, status').is('deleted_at', null),
@@ -276,7 +277,7 @@ export const analyticsDal = {
     let allPayments: PaymentSummary[] = []
     let allRentals: RentalSummary[] = []
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const [payRes, rentRes] = await Promise.all([
           supabase
@@ -386,7 +387,7 @@ export const analyticsDal = {
     }
 
     let payments: PaymentAmountDate[] = []
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data } = await supabase
           .from('payments')
@@ -441,7 +442,7 @@ export const analyticsDal = {
     let payments: PaymentAmountDate[] = []
     let rentals: RentalDateStatus[] = []
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const [pRes, rRes] = await Promise.all([
           supabase.from('payments').select('amount, paid_at').is('deleted_at', null),
@@ -502,7 +503,7 @@ export const analyticsDal = {
     let items: Item[] = []
     let rentalItems: RentalItemWithMeta[] = []
 
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const [iRes, riRes] = await Promise.all([
           supabase.from('items').select('*').is('deleted_at', null),
@@ -577,7 +578,7 @@ export const analyticsDal = {
    */
   async getPaymentTypeBreakdown(): Promise<PaymentTypeBreakdown[]> {
     let payments: PaymentAmountType[] = []
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data } = await supabase
           .from('payments')
@@ -648,7 +649,7 @@ export const analyticsDal = {
 
     const [rentals, payments] = await Promise.all([
       rentalsDal.getRentals(),
-      isSupabaseConfigured()
+      isSupabaseConfigured() && !shouldSkipRemoteFetch()
         ? supabase.from('payments').select('*').is('deleted_at', null).then((res) => res.data || [])
         : Promise.resolve([]),
     ])

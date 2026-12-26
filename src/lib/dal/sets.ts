@@ -12,7 +12,12 @@ import {
   updateCachedSets,
 } from '@/lib/offline/db'
 import { itemsDal } from '@/lib/dal/items'
-import { isConstraintOrValidationError, isNavigatorOffline } from '@/lib/dal/offlineHelpers'
+import {
+  isConstraintOrValidationError,
+  isNavigatorOffline,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
+} from '@/lib/dal/offlineHelpers'
 
 export interface CreateSetInput {
   code: string
@@ -140,7 +145,7 @@ function upsertLocalSet(setRecord: Set): void {
 
 export const setsDal = {
   async getSets(includeDeleted = false): Promise<Set[]> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let query = supabase
           .from('sets')
@@ -178,6 +183,7 @@ export const setsDal = {
         }
         return mapped
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[setsDal] Supabase query failed, falling back to offline cache:', err)
       }
     }

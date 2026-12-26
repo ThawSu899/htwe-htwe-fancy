@@ -15,6 +15,8 @@ import {
   enforcePermanentDamagedRule,
   isConstraintOrValidationError,
   isNavigatorOffline,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
 } from '@/lib/dal/offlineHelpers'
 
 // In-memory mock stock ONLY used when in demo mode (no Supabase credentials)
@@ -162,7 +164,7 @@ function syncLocalItemUpdate(id: string, updates: Partial<Item>, list: Item[]): 
 
 export const itemsDal = {
   async getItems(userRole: UserRole = 'owner', includeDeleted = false): Promise<Item[]> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         let query = supabase.from('items').select('*')
         if (!includeDeleted) {
@@ -175,6 +177,7 @@ export const itemsDal = {
         }
         return data as Item[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[itemsDal] Supabase query failed, falling back to offline cache:', err)
         const cached = await getCachedInventory()
         if (cached && cached.length > 0) {
@@ -193,7 +196,7 @@ export const itemsDal = {
   },
 
   async getItemById(id: string, userRole: UserRole = 'owner'): Promise<Item | null> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('items')
@@ -203,6 +206,7 @@ export const itemsDal = {
         if (error) throw error
         if (data) return data
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[itemsDal] getItemById failed on server, checking cache:', err)
       }
     }

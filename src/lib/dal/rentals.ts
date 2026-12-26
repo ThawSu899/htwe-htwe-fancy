@@ -33,6 +33,8 @@ import {
 import {
   isConstraintOrValidationError,
   isNavigatorOffline,
+  markBackendOffline,
+  shouldSkipRemoteFetch,
   validateRentalStatusTransition,
 } from '@/lib/dal/offlineHelpers'
 import { format } from 'date-fns'
@@ -193,7 +195,7 @@ async function hydrateRentalsWithRelations(rentals: Rental[]): Promise<Rental[]>
 
 export const rentalsDal = {
   async getRentals(): Promise<Rental[]> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('rentals')
@@ -214,6 +216,7 @@ export const rentalsDal = {
         }
         return data as Rental[]
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[rentalsDal] Supabase query failed, falling back to offline cache:', err)
         const cached = await getCachedRentals()
         if (cached && cached.length > 0) {
@@ -232,7 +235,7 @@ export const rentalsDal = {
   },
 
   async getRentalById(id: string): Promise<Rental | null> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('rentals')
@@ -251,6 +254,7 @@ export const rentalsDal = {
         if (error) throw error
         if (data) return data as Rental
       } catch (err) {
+        if (!isConstraintOrValidationError(err)) markBackendOffline()
         console.warn('[rentalsDal] getRentalById failed on server, checking cache:', err)
       }
     }
@@ -270,7 +274,7 @@ export const rentalsDal = {
   },
 
   async getActiveBookings(): Promise<{ itemId: string; blockedRange: string; rentalId: string; status: RentalStatus; setId?: string | null }[]> {
-    if (isSupabaseConfigured() && !isNavigatorOffline()) {
+    if (isSupabaseConfigured() && !shouldSkipRemoteFetch()) {
       try {
         const { data, error } = await supabase
           .from('rental_items')

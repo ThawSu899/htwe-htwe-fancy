@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getQueuedOperations, SYNC_CHANNEL_NAME } from './db'
+import { setBackendState } from './backendState'
 import { processSyncQueue, SyncResult } from './sync'
 import { QueuedOperation } from '@/types/database'
 
@@ -61,6 +62,7 @@ export function useSync(): SyncStatus {
     // 1. Check OS network connectivity
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setIsNetworkConnected(false)
+      setBackendState('offline')
       setConnectivityState('network_unavailable')
       return
     }
@@ -101,15 +103,18 @@ export function useSync(): SyncStatus {
       if (res.ok) {
         const json = await res.json().catch(() => null)
         if (json && json.status === 'healthy' && json.database?.connected === true) {
+          setBackendState('online')
           setConnectivityState('online')
           return
         }
       }
 
       // Backend unavailable or degraded (HTTP 503 or db connected false)
+      setBackendState('offline')
       setConnectivityState('offline')
     } catch {
       if (currentRequestId !== requestIdRef.current) return
+      setBackendState('offline')
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setIsNetworkConnected(false)
         setConnectivityState('network_unavailable')

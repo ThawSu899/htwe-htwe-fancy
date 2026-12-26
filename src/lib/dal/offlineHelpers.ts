@@ -1,4 +1,7 @@
 import { Item, ItemStatus, RentalStatus } from '@/types/database'
+import { isBackendKnownOffline, markBackendOffline } from '@/lib/offline/backendState'
+
+export { markBackendOffline }
 
 const VALID_RENTAL_TRANSITIONS: Record<RentalStatus, readonly RentalStatus[]> = {
   booked: ['picked_up', 'cancelled', 'pending_conflict'],
@@ -11,6 +14,15 @@ const VALID_RENTAL_TRANSITIONS: Record<RentalStatus, readonly RentalStatus[]> = 
 /** Returns true when running in a browser context with `navigator.onLine === false`. */
 export function isNavigatorOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false
+}
+
+/**
+ * Returns true when remote Supabase calls should be skipped immediately and fall back
+ * to local cache/offline queue (either OS is offline or the backend health probe recently
+ * confirmed the server is unreachable).
+ */
+export function shouldSkipRemoteFetch(): boolean {
+  return isNavigatorOffline() || isBackendKnownOffline()
 }
 
 /**
