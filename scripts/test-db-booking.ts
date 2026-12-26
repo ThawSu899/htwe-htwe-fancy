@@ -173,15 +173,15 @@ async function runRealDbBookingTests() {
   const testCustPhone = '09000000099'
   const testCustName = 'စမ်းသပ်ဖောက်သည်'
 
-  const testItemId = 'i8888888-8888-8888-8888-888888888888'
+  const testItemId = '88888888-8888-8888-8888-888888888888'
   const testItemCode = 'TEST-ITEM-99'
   const testItemName = 'စမ်းသပ်ပစ္စည်း'
 
-  const rental1Id = 'r9999999-0001-9999-9999-999999999999'
-  const rental2Id = 'r9999999-0002-9999-9999-999999999999'
-  const rental3Id = 'r9999999-0003-9999-9999-999999999999'
-  const rental4Id = 'r9999999-0004-9999-9999-999999999999'
-  const rebookedRentalId = 'r9999999-0005-9999-9999-999999999999'
+  const rental1Id = '99999999-0001-9999-9999-999999999999'
+  const rental2Id = '99999999-0002-9999-9999-999999999999'
+  const rental3Id = '99999999-0003-9999-9999-999999999999'
+  const rental4Id = '99999999-0004-9999-9999-999999999999'
+  const rebookedRentalId = '99999999-0005-9999-9999-999999999999'
 
   try {
     await client.connect()
@@ -281,7 +281,7 @@ async function runRealDbBookingTests() {
       `INSERT INTO items (id, code, name, pieces_count, daily_rent_price, late_fee_per_day)
        VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (code) DO UPDATE SET id = EXCLUDED.id;`,
-      [testItemId, testItemCode, testItemName, 1, 10000, 2000]
+      [testItemId, testItemCode, testItemName, 1, 10000, 0]
     )
 
     console.log('✓ Test fixtures created within transaction.\n')
@@ -369,19 +369,25 @@ async function runRealDbBookingTests() {
     // -------------------------------------------------------------
     // Case 3: The first day after the buffer is allowed
     // First day after buffer is 2026-12-05. This should succeed!
+    // Wrapped in a SAVEPOINT so Case 3's row does not collide with Case 4's rebooking range.
     // -------------------------------------------------------------
-    await client.query(
-      `INSERT INTO rentals (id, customer_id, pickup_date, return_date, rental_fee, status)
-       VALUES ($1, $2, $3, $4, $5, $6);`,
-      [rental4Id, testCustId, '2026-12-05', '2026-12-07', 20000, 'booked']
-    )
+    await client.query('SAVEPOINT sp_case3;')
+    try {
+      await client.query(
+        `INSERT INTO rentals (id, customer_id, pickup_date, return_date, rental_fee, status)
+         VALUES ($1, $2, $3, $4, $5, $6);`,
+        [rental4Id, testCustId, '2026-12-05', '2026-12-07', 20000, 'booked']
+      )
 
-    await client.query(
-      `INSERT INTO rental_items (rental_id, item_id, pieces_out)
-       VALUES ($1, $2, $3);`,
-      [rental4Id, testItemId, 1]
-    )
-    console.log('✓ Case 3 PASSED: Booking on the first day after buffer (2026-12-05) succeeded smoothly')
+      await client.query(
+        `INSERT INTO rental_items (rental_id, item_id, pieces_out)
+         VALUES ($1, $2, $3);`,
+        [rental4Id, testItemId, 1]
+      )
+      console.log('✓ Case 3 PASSED: Booking on the first day after buffer (2026-12-05) succeeded smoothly')
+    } finally {
+      await client.query('ROLLBACK TO SAVEPOINT sp_case3;')
+    }
 
     // -------------------------------------------------------------
     // Case 4: A cancelled or returned rental frees its dates

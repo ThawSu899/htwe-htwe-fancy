@@ -459,7 +459,7 @@ async function runSecurityTests() {
        VALUES
          ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (code) DO UPDATE SET id = EXCLUDED.id, purchase_price = EXCLUDED.purchase_price, deleted_at = NULL;`,
-      [testItemId, testItemCode, testItemName, 1, 100000, 15000, 3000, 'in_shop']
+      [testItemId, testItemCode, testItemName, 1, 100000, 15000, 0, 'in_shop']
     )
 
     // Context helpers for switching simulated session states securely via parameterized set_config
@@ -686,12 +686,32 @@ async function runSecurityTests() {
     )
     await client.query('ROLLBACK')
 
+    // Detect whether Phase 2 anonymous access (scripts/enable-anon-access.ts) is active on public.items
+    const anonPolicyCheck = await client.query(
+      `SELECT EXISTS (
+         SELECT 1 FROM pg_policies
+         WHERE schemaname = 'public' AND tablename = 'items' AND policyname = 'anon_items_select'
+       ) AS has_anon_items_select;`
+    )
+    const isAnonAccessMode = anonPolicyCheck.rows[0]?.has_anon_items_select === true
+    if (isAnonAccessMode) {
+      console.log('    [Mode] Phase 2 anonymous access detected on public.items (see docs/SECURITY_ASSESSMENT.md).')
+    }
+
     console.log('--- Case 1: Staff vs Owner direct SELECT on items table ---')
-    // Test 1a: Staff direct SELECT on items (must be 0 rows due to RLS)
+    // Test 1a: Staff direct SELECT on items (0 rows under RBAC, 1 row under Phase 2 anon access)
     await client.query('BEGIN')
     await setStaffContext()
     const staffSelect = await client.query(`SELECT * FROM items WHERE id = $1;`, [testItemId])
-    report('Staff cannot SELECT directly from items table', staffSelect.rows.length === 0, `Returned ${staffSelect.rows.length} rows`)
+    if (isAnonAccessMode) {
+      report(
+        'Phase 2 anon access: direct SELECT on items allowed as documented',
+        staffSelect.rows.length === 1,
+        `anon_items_select active: returned ${staffSelect.rows.length} row(s) (see docs/SECURITY_ASSESSMENT.md)`
+      )
+    } else {
+      report('Staff cannot SELECT directly from items table', staffSelect.rows.length === 0, `Returned ${staffSelect.rows.length} rows`)
+    }
     await client.query('ROLLBACK')
 
     // Test 1b: Owner direct SELECT on items (must return 1 row with purchase_price)
@@ -837,21 +857,31 @@ async function runSecurityTests() {
     report('Owner soft delete via deleted_at is allowed', ownerSoftDeleteAllowed, 'Updated deleted_at')
     await client.query('ROLLBACK')
 
-    // Test 5d: Staff soft delete is blocked
+    // Test 5d: Staff soft delete is blocked under RBAC (RLS 42501 or trigger), allowed under Phase 2 anon access
     await client.query('BEGIN')
     await setStaffContext()
     let staffSoftDeleteBlocked = false
+    let staffSoftDeleteRowCount = 0
     try {
-      await client.query(
+      const softDelRes = await client.query(
         `UPDATE items SET deleted_at = NOW() WHERE id = $1;`,
         [testItemId]
       )
+      staffSoftDeleteRowCount = softDelRes.rowCount ?? 0
     } catch (err: any) {
-      if (err.message.includes('Staff cannot delete items')) {
+      if (err.message.includes('Staff cannot delete items') || err.code === '42501') {
         staffSoftDeleteBlocked = true
       }
     }
-    report('Staff soft delete is blocked', staffSoftDeleteBlocked, 'Trigger trg_prevent_staff_price_or_delete blocked staff')
+    if (isAnonAccessMode) {
+      report(
+        'Phase 2 anon access: soft delete on items allowed as documented',
+        staffSoftDeleteRowCount === 1,
+        'anon_items_update + no-op trigger active (see docs/SECURITY_ASSESSMENT.md)'
+      )
+    } else {
+      report('Staff soft delete is blocked', staffSoftDeleteBlocked, 'Blocked by RLS (42501) or trigger')
+    }
     await client.query('ROLLBACK')
 
 
@@ -860,17 +890,27 @@ async function runSecurityTests() {
     await client.query('BEGIN')
     await setStaffContext()
     let staffPriceChangeBlocked = false
+    let staffPriceChangeRowCount = 0
     try {
-      await client.query(
+      const priceRes = await client.query(
         `UPDATE items SET daily_rent_price = $1 WHERE id = $2;`,
         [99999, testItemId]
       )
+      staffPriceChangeRowCount = priceRes.rowCount ?? 0
     } catch (err: any) {
       if (err.message.includes('Staff cannot edit item prices')) {
         staffPriceChangeBlocked = true
       }
     }
-    report('Staff cannot edit daily_rent_price or late fees', staffPriceChangeBlocked, 'Trigger rejected price modification')
+    if (isAnonAccessMode) {
+      report(
+        'Phase 2 anon access: price edit on items allowed as documented',
+        staffPriceChangeRowCount === 1,
+        'no-op trg_prevent_staff_price_or_delete active (see docs/SECURITY_ASSESSMENT.md)'
+      )
+    } else {
+      report('Staff cannot edit daily_rent_price or late fees', staffPriceChangeBlocked, 'Trigger rejected price modification')
+    }
     await client.query('ROLLBACK')
 
     // Test 6b: Owner can edit rent prices

@@ -23,7 +23,8 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Note: storage.objects is owned by supabase_storage_admin and already has RLS enabled by default in Supabase.
+-- ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 -- Public read for catalog & condition inspection photos only
 DROP POLICY IF EXISTS "Public bucket objects are viewable by everyone" ON storage.objects;
