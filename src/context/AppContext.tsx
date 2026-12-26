@@ -1,84 +1,77 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { UserRole } from '@/types/database'
 import { formatKyat, formatDateDMY, formatThousands } from '@/lib/utils/format'
-import { User, Session } from '@supabase/supabase-js'
 
 interface AppContextType {
   numeralSystem: 'burmese' | 'western'
   toggleNumeralSystem: () => void
   userRole: UserRole
-  setUserRole: (role: UserRole) => void
-  toggleUserRole: () => void
   formatCurrency: (amount: number | string) => string
   formatDate: (dateStr: string | Date) => string
   formatNumber: (n: number | string) => string
-  user: User | null
-  session: Session | null
-  loadingAuth: boolean
-  signOut: () => Promise<void>
-  isDemoMode: boolean
-  canSwitchRole: boolean
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [numeralSystem, setNumeralSystem] = useState<'burmese' | 'western'>('burmese')
-  const [userRole, setUserRole] = useState<UserRole>('owner')
-  const user: User | null = null
-  const session: Session | null = null
-  const loadingAuth = false
-
-  const isDemoMode = false
-  const canSwitchRole = false
+  const userRole: UserRole = 'owner'
 
   useEffect(() => {
-    const savedNumeral = localStorage.getItem('hh_numeral_system') as 'burmese' | 'western' | null
-    if (savedNumeral) setNumeralSystem(savedNumeral)
+    try {
+      const savedNumeral = localStorage.getItem('hh_numeral_system')
+      if (savedNumeral === 'burmese' || savedNumeral === 'western') {
+        setNumeralSystem(savedNumeral)
+      }
+    } catch {
+      // Ignore storage access errors in restricted webviews
+    }
   }, [])
 
-  const toggleNumeralSystem = () => {
+  const toggleNumeralSystem = useCallback(() => {
     setNumeralSystem((prev) => {
       const next = prev === 'burmese' ? 'western' : 'burmese'
-      localStorage.setItem('hh_numeral_system', next)
+      try {
+        localStorage.setItem('hh_numeral_system', next)
+      } catch {
+        // Ignore storage write errors
+      }
       return next
     })
-  }
-
-  const toggleUserRole = () => {
-    // No-op since auth and role distinctions are removed
-  }
-
-  const signOut = async () => {
-    // No-op since auth is removed
-  }
+  }, [])
 
   const isBurmese = numeralSystem === 'burmese'
 
-  return (
-    <AppContext.Provider
-      value={{
-        numeralSystem,
-        toggleNumeralSystem,
-        userRole,
-        setUserRole,
-        toggleUserRole,
-        formatCurrency: (amount) => formatKyat(amount, isBurmese),
-        formatDate: (dateStr) => formatDateDMY(dateStr, isBurmese),
-        formatNumber: (n) => formatThousands(n, isBurmese),
-        user,
-        session,
-        loadingAuth,
-        signOut,
-        isDemoMode,
-        canSwitchRole,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const formatCurrency = useCallback(
+    (amount: number | string) => formatKyat(amount, isBurmese),
+    [isBurmese]
   )
+
+  const formatDate = useCallback(
+    (dateStr: string | Date) => formatDateDMY(dateStr, isBurmese),
+    [isBurmese]
+  )
+
+  const formatNumber = useCallback(
+    (n: number | string) => formatThousands(n, isBurmese),
+    [isBurmese]
+  )
+
+  const value = useMemo<AppContextType>(
+    () => ({
+      numeralSystem,
+      toggleNumeralSystem,
+      userRole,
+      formatCurrency,
+      formatDate,
+      formatNumber,
+    }),
+    [numeralSystem, toggleNumeralSystem, formatCurrency, formatDate, formatNumber]
+  )
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
 export function useApp() {

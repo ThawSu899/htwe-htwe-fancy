@@ -35,8 +35,11 @@ class MockIDBObjectStore {
     return idx
   }
 
-  put(value: any) {
+  put(value: any, onRequestTrack?: (done: () => void) => void) {
     const key = value[this.keyPath]
+    const done = onRequestTrack ? (() => { let c = false; return () => { if (!c) { c = true; doneRef() } } })() : undefined
+    let doneRef = () => {}
+    if (onRequestTrack) onRequestTrack(() => doneRef())
     for (const [, idx] of Array.from(this.indexes.entries())) {
       if (idx.unique) {
         const val = value[idx.keyPath]
@@ -46,7 +49,10 @@ class MockIDBObjectStore {
               const req: any = {
                 error: new Error(`ConstraintError: Unique index '${idx.name}' violation for '${val}'`),
               }
-              setTimeout(() => req.onerror && req.onerror(), 0)
+              setTimeout(() => {
+                if (req.onerror) req.onerror()
+                if (done) done()
+              }, 0)
               return req
             }
           }
@@ -55,35 +61,58 @@ class MockIDBObjectStore {
     }
     this.records.set(key, JSON.parse(JSON.stringify(value)))
     const req: any = { result: key }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (done) done()
+    }, 0)
     return req
   }
 
-  get(key: any) {
+  get(key: any, onRequestTrack?: (done: () => void) => void) {
+    let finish = () => {}
+    if (onRequestTrack) onRequestTrack(() => finish())
     const record = this.records.get(key)
     const req: any = { result: record ? JSON.parse(JSON.stringify(record)) : undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      finish()
+    }, 0)
     return req
   }
 
-  getAll() {
+  getAll(onRequestTrack?: (done: () => void) => void) {
+    let finish = () => {}
+    if (onRequestTrack) onRequestTrack(() => finish())
     const all = Array.from(this.records.values()).map((v) => JSON.parse(JSON.stringify(v)))
     const req: any = { result: all }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      finish()
+    }, 0)
     return req
   }
 
-  delete(key: any) {
+  delete(key: any, onRequestTrack?: (done: () => void) => void) {
+    let finish = () => {}
+    if (onRequestTrack) onRequestTrack(() => finish())
     this.records.delete(key)
     const req: any = { result: undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      finish()
+    }, 0)
     return req
   }
 
-  clear() {
+  clear(onRequestTrack?: (done: () => void) => void) {
+    let finish = () => {}
+    if (onRequestTrack) onRequestTrack(() => finish())
     this.records.clear()
     const req: any = { result: undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      finish()
+    }, 0)
     return req
   }
 }
@@ -118,14 +147,85 @@ class MockIDBDatabase {
     const store = this.stores.get(storeName)
     if (!store) throw new Error(`Object store '${storeName}' not found`)
 
+    let pending = 0
+    let scheduled = false
+    let completed = false
+
+    const maybeComplete = () => {
+      if (completed || pending > 0 || scheduled) return
+      scheduled = true
+      setTimeout(() => {
+        scheduled = false
+        if (completed || pending > 0) return
+        completed = true
+        if (tx.oncomplete) tx.oncomplete()
+      }, 0)
+    }
+
+    const wrapStore = (target: MockIDBObjectStore) => {
+      const track = () => {
+        pending++
+        let decremented = false
+        return () => {
+          if (decremented) return
+          decremented = true
+          pending--
+          maybeComplete()
+        }
+      }
+      return {
+        name: target.name,
+        keyPath: target.keyPath,
+        indexNames: target.indexNames,
+        put: (value: any) => {
+          const done = track()
+          const req = target.put(value)
+          const origOk = req.onsuccess
+          const origErr = req.onerror
+          req.onsuccess = (ev?: any) => {
+            if (origOk) origOk(ev)
+          }
+          req.onerror = (ev?: any) => {
+            if (origErr) origErr(ev)
+          }
+          setTimeout(done, 0)
+          return req
+        },
+        get: (key: any) => {
+          const done = track()
+          const req = target.get(key)
+          setTimeout(done, 0)
+          return req
+        },
+        getAll: () => {
+          const done = track()
+          const req = target.getAll()
+          setTimeout(done, 0)
+          return req
+        },
+        delete: (key: any) => {
+          const done = track()
+          const req = target.delete(key)
+          setTimeout(done, 0)
+          return req
+        },
+        clear: () => {
+          const done = track()
+          const req = target.clear()
+          setTimeout(done, 0)
+          return req
+        },
+      }
+    }
+
     const tx: any = {
-      objectStore: (n: string) => this.stores.get(n) || store,
+      objectStore: (n: string) => wrapStore(this.stores.get(n) || store),
       oncomplete: null,
       onerror: null,
       onabort: null,
     }
 
-    setTimeout(() => tx.oncomplete && tx.oncomplete(), 2)
+    maybeComplete()
     return tx
   }
 }

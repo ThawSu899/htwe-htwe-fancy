@@ -9,7 +9,13 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        myanmar: ['"Noto Sans Myanmar"', 'Pyidaungsu', 'Padauk', 'sans-serif'],
+        myanmar: [
+          'var(--font-noto-sans-myanmar)',
+          '"Noto Sans Myanmar"',
+          'Pyidaungsu',
+          'Padauk',
+          'sans-serif',
+        ],
       },
       colors: {
         gold: {

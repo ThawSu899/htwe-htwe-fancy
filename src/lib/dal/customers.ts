@@ -155,12 +155,15 @@ export const customersDal = {
         const existing = await getCachedCustomers()
         await setCachedCustomers([...existing, created])
         return created
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const errObj = err && typeof err === 'object' ? (err as { code?: unknown; message?: unknown }) : null
+        const code = String(errObj?.code || '')
+        const msg = String(errObj?.message || '')
         if (
-          err?.code === '23505' || 
-          err?.code?.startsWith('23') || 
-          err?.message?.includes('duplicate key') || 
-          err?.message?.includes('violates')
+          code === '23505' ||
+          code.startsWith('23') ||
+          msg.includes('duplicate key') ||
+          msg.includes('violates')
         ) {
           throw err
         }

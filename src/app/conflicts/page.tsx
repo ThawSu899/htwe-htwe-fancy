@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { conflictsDal } from '@/lib/dal/conflicts'
 import { itemsDal } from '@/lib/dal/items'
@@ -21,6 +23,7 @@ import {
 
 export default function ConflictsPage() {
   const { formatCurrency, formatDate, formatNumber } = useApp()
+  const { showError } = useFeedback()
   const [conflicts, setConflicts] = useState<OfflineConflict[]>([])
   const [allItems, setAllItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -44,7 +47,7 @@ export default function ConflictsPage() {
       ])
       setConflicts(conflictsData)
       setAllItems(itemsData)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load conflicts:', err)
     } finally {
       setLoading(false)
@@ -107,8 +110,8 @@ export default function ConflictsPage() {
       setResolutionMode(null)
       setSelectedConflict(null)
       await loadData()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     } finally {
       setSubmitting(false)
     }

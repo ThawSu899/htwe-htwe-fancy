@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { Rental, RentalStatus } from '@/types/database'
@@ -26,6 +28,7 @@ import {
 
 export default function RentalsListPage() {
   const { formatCurrency, formatDate, formatNumber } = useApp()
+  const { showError } = useFeedback()
   const [rentals, setRentals] = useState<Rental[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -38,7 +41,7 @@ export default function RentalsListPage() {
     try {
       const data = await rentalsDal.getRentals()
       setRentals(data)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load rentals:', err)
     } finally {
       setLoading(false)
@@ -53,8 +56,8 @@ export default function RentalsListPage() {
     try {
       await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
       await loadData()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     }
   }
 

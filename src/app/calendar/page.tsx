@@ -173,7 +173,7 @@ export default function CalendarPage() {
                     // Find if day falls into rental or buffer
                     let isRentalDay = false
                     let isBufferDay = false
-                    let matchedBooking: any = null
+                    let matchedBooking: (typeof activeBookings)[number] | null = null
 
                     for (const b of itemBookings) {
                       const pickup = parseISO(b.pickupDate)

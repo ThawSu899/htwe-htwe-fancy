@@ -392,7 +392,9 @@ export default function InventoryAnalyticsPage() {
 
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value as any)}
+              onChange={(e) =>
+                setSelectedCategory(e.target.value as StandardJewelryCategory | 'all')
+              }
               className="px-3 py-2 bg-white rounded-xl border border-stone-200 text-xs font-myanmar shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">အမျိုးအစားအားလုံး</option>

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
 import { Item, ItemStaffView, ItemStatus } from '@/types/database'
@@ -26,6 +28,7 @@ import {
 
 export default function ItemsPage() {
   const { formatCurrency, formatNumber, userRole } = useApp()
+  const { showError, confirmAction } = useFeedback()
   const [items, setItems] = useState<(Item | ItemStaffView)[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
@@ -97,7 +100,7 @@ export default function ItemsPage() {
     e.preventDefault()
     if (!formCode || !formName) return
 
-    const payload: any = {
+    const payload: Omit<Item, 'id' | 'created_at' | 'deleted_at'> = {
       code: formCode.trim().toUpperCase(),
       name: formName.trim(),
       set_group: formSetGroup.trim() || null,
@@ -106,10 +109,9 @@ export default function ItemsPage() {
       status: formStatus,
       photo_url: formPhotoUrl.trim() || null,
       notes: formNotes.trim() || null,
+      daily_rent_price: Number(formDailyRentPrice),
+      purchase_price: Number(formPurchasePrice),
     }
-
-    payload.daily_rent_price = Number(formDailyRentPrice)
-    payload.purchase_price = Number(formPurchasePrice)
 
     try {
       if (editingItem) {
@@ -123,8 +125,8 @@ export default function ItemsPage() {
       }
       setIsModalOpen(false)
       await loadItems()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     }
   }
 
@@ -134,14 +136,26 @@ export default function ItemsPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (confirm('ဤပစ္စည်းကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?')) {
+    const confirmed = await confirmAction({
+      title: 'ပစ္စည်း ဖျက်ရန် အတည်ပြုပါ',
+      message: 'ဤပစ္စည်းကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?',
+      confirmLabel: 'ဖျက်မည်',
+      variant: 'danger',
+    })
+    if (confirmed) {
       await itemsDal.softDeleteItem(id)
       await loadItems()
     }
   }
 
   const handleRestore = async (id: string) => {
-    if (confirm('ဤပစ္စည်းကို စာရင်းထဲသို့ ပြန်လည်ထည့်သွင်းရန် သေချာပါသလား?')) {
+    const confirmed = await confirmAction({
+      title: 'ပစ္စည်း ပြန်ထည့်ရန် အတည်ပြုပါ',
+      message: 'ဤပစ္စည်းကို စာရင်းထဲသို့ ပြန်လည်ထည့်သွင်းရန် သေချာပါသလား?',
+      confirmLabel: 'ပြန်ထည့်မည်',
+      variant: 'primary',
+    })
+    if (confirmed) {
       await itemsDal.restoreItem(id)
       await loadItems()
     }
@@ -149,17 +163,20 @@ export default function ItemsPage() {
 
   const handleCsvImport = async () => {
     if (!csvText.trim()) return
-    const parsed = Papa.parse(csvText.trim(), { header: true, skipEmptyLines: true })
-    const rows = parsed.data as any[]
+    const parsed = Papa.parse<Record<string, string | undefined>>(csvText.trim(), {
+      header: true,
+      skipEmptyLines: true,
+    })
+    const rows = parsed.data
 
     const itemsToImport = rows.map((r, i) => ({
       code: r.code || `CSV-${i + 1}`,
       name: r.name || 'အမည်မဖော်ပြထားသော ရတနာ',
       set_group: r.set_group || null,
-      pieces_count: Math.max(1, parseInt(r.pieces_count, 10) || 1),
-      daily_rent_price: parseFloat(r.daily_rent_price) || 10000,
+      pieces_count: Math.max(1, parseInt(r.pieces_count ?? '', 10) || 1),
+      daily_rent_price: parseFloat(r.daily_rent_price ?? '') || 10000,
       late_fee_per_day: 0, // Strictly 0
-      purchase_price: parseFloat(r.purchase_price) || 0,
+      purchase_price: parseFloat(r.purchase_price ?? '') || 0,
       status: (r.status as ItemStatus) || 'available',
       notes: r.notes || null,
       photo_url: r.photo_url || null,

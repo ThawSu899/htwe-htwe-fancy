@@ -12,7 +12,6 @@ import {
   History,
   AlertTriangle,
   RefreshCw,
-  Wifi,
   WifiOff,
   Megaphone,
   ClipboardCheck,
@@ -119,75 +118,78 @@ export function Header() {
             </button>
           )}
 
-          {/* Booking Conflicts Navigation Link */}
-          <Link
-            href="/conflicts"
-            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
-              pathname === '/conflicts'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-stone-300 hover:text-white hover:bg-stone-900'
-            }`}
-            title="ဘွတ်ကင်ပဋိပက္ခများ ဖြေရှင်းရန် (Booking Conflicts)"
-          >
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">ပဋိပက္ခ</span>
-          </Link>
+          {/* Desktop/Tablet secondary nav links (mobile accesses via BottomNav More sheet) */}
+          <div className="hidden md:flex items-center space-x-1">
+            {/* Booking Conflicts Navigation Link */}
+            <Link
+              href="/conflicts"
+              className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+                pathname === '/conflicts'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-900'
+              }`}
+              title="ဘွတ်ကင်ပဋိပက္ခများ ဖြေရှင်းရန် (Booking Conflicts)"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-400" />
+              <span>ပဋိပက္ခ</span>
+            </Link>
 
-          {/* Calendar link */}
-          <Link
-            href="/calendar"
-            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
-              pathname === '/calendar'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-stone-300 hover:text-white hover:bg-stone-900'
-            }`}
-            title="ပြက္ခဒိန် (Calendar)"
-          >
-            <CalendarDays className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">ပြက္ခဒိန်</span>
-          </Link>
+            {/* Calendar link */}
+            <Link
+              href="/calendar"
+              className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+                pathname === '/calendar'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-900'
+              }`}
+              title="ပြက္ခဒိန် (Calendar)"
+            >
+              <CalendarDays className="w-4 h-4 text-amber-400" />
+              <span>ပြက္ခဒိန်</span>
+            </Link>
 
-          {/* Marketing & Promotions link */}
-          <Link
-            href="/marketing"
-            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
-              pathname === '/marketing'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-stone-300 hover:text-white hover:bg-stone-900'
-            }`}
-            title="မားကတ်တင်းနှင့် ပရိုမိုးရှင်းများ (Marketing & Promotions)"
-          >
-            <Megaphone className="w-4 h-4 text-amber-400" />
-            <span className="hidden md:inline">မားကတ်တင်း</span>
-          </Link>
+            {/* Marketing & Promotions link */}
+            <Link
+              href="/marketing"
+              className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+                pathname === '/marketing'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-900'
+              }`}
+              title="မားကတ်တင်းနှင့် ပရိုမိုးရှင်းများ (Marketing & Promotions)"
+            >
+              <Megaphone className="w-4 h-4 text-amber-400" />
+              <span className="hidden lg:inline">မားကတ်တင်း</span>
+            </Link>
 
-          {/* Staff Operations link */}
-          <Link
-            href="/operations"
-            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
-              pathname === '/operations'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-stone-300 hover:text-white hover:bg-stone-900'
-            }`}
-            title="ဆိုင်လုပ်ငန်းဆောင်ရွက်မှုနှင့် ငွေစာရင်း (Staff Operations & Daily Management)"
-          >
-            <ClipboardCheck className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">လုပ်ငန်းများ</span>
-          </Link>
+            {/* Staff Operations link */}
+            <Link
+              href="/operations"
+              className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+                pathname === '/operations'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-900'
+              }`}
+              title="ဆိုင်လုပ်ငန်းဆောင်ရွက်မှုနှင့် ငွေစာရင်း (Staff Operations & Daily Management)"
+            >
+              <ClipboardCheck className="w-4 h-4 text-amber-400" />
+              <span>လုပ်ငန်းများ</span>
+            </Link>
 
-          {/* Audit Log link */}
-          <Link
-            href="/audit"
-            className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
-              pathname === '/audit'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-stone-300 hover:text-white hover:bg-stone-900'
-            }`}
-            title="စနစ်မှတ်တမ်း (Audit History)"
-          >
-            <History className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">မှတ်တမ်း</span>
-          </Link>
+            {/* Audit Log link */}
+            <Link
+              href="/audit"
+              className={`p-2 rounded-xl text-xs flex items-center space-x-1 font-myanmar transition active:scale-95 ${
+                pathname === '/audit'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-900'
+              }`}
+              title="စနစ်မှတ်တမ်း (Audit History)"
+            >
+              <History className="w-4 h-4 text-amber-400" />
+              <span className="hidden lg:inline">မှတ်တမ်း</span>
+            </Link>
+          </div>
 
           {/* Numeral Switcher button */}
           <button

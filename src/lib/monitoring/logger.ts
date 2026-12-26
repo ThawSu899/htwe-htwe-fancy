@@ -9,7 +9,7 @@ export interface LogEntry {
   message: string
   timestamp: string
   durationMs?: number
-  details?: Record<string, any>
+  details?: Record<string, unknown>
   error?: {
     name?: string
     message?: string
@@ -23,22 +23,24 @@ const SENSITIVE_KEYS = new RegExp(
   'i'
 )
 
-function sanitizeValue(key: string, value: any): any {
+function sanitizeValue(key: string, value: unknown): unknown {
   if (value === null || value === undefined) return value
   if (SENSITIVE_KEYS.test(key)) {
     return '[REDACTED]'
   }
   if (typeof value === 'object') {
     if (Array.isArray(value)) {
-      return value.map((item) => (typeof item === 'object' ? sanitizeObject(item) : item))
+      return value.map((item) =>
+        item && typeof item === 'object' ? sanitizeObject(item as Record<string, unknown>) : item
+      )
     }
-    return sanitizeObject(value)
+    return sanitizeObject(value as Record<string, unknown>)
   }
   return value
 }
 
-function sanitizeObject(obj: Record<string, any>): Record<string, any> {
-  const sanitized: Record<string, any> = {}
+function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
+  const sanitized: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(obj)) {
     sanitized[k] = sanitizeValue(k, v)
   }
@@ -69,7 +71,7 @@ class AppLogger {
     }
   }
 
-  info(category: string, message: string, details?: Record<string, any>) {
+  info(category: string, message: string, details?: Record<string, unknown>) {
     this.record({
       level: 'info',
       category,
@@ -79,7 +81,7 @@ class AppLogger {
     })
   }
 
-  warn(category: string, message: string, details?: Record<string, any>) {
+  warn(category: string, message: string, details?: Record<string, unknown>) {
     this.record({
       level: 'warn',
       category,
@@ -89,7 +91,8 @@ class AppLogger {
     })
   }
 
-  error(category: string, message: string, err?: any, details?: Record<string, any>) {
+  error(category: string, message: string, err?: unknown, details?: Record<string, unknown>) {
+    const errorObj = err instanceof Error ? err : null
     this.record({
       level: 'error',
       category,
@@ -98,15 +101,15 @@ class AppLogger {
       details: details ? sanitizeObject(details) : undefined,
       error: err
         ? {
-            name: err.name || 'Error',
-            message: err.message || String(err),
-            stack: err.stack ? err.stack.split('\n').slice(0, 3).join('\n') : undefined,
+            name: errorObj?.name || 'Error',
+            message: errorObj?.message || String(err),
+            stack: errorObj?.stack ? errorObj.stack.split('\n').slice(0, 3).join('\n') : undefined,
           }
         : undefined,
     })
   }
 
-  perf(category: string, operationName: string, durationMs: number, details?: Record<string, any>) {
+  perf(category: string, operationName: string, durationMs: number, details?: Record<string, unknown>) {
     this.record({
       level: 'perf',
       category,
@@ -125,7 +128,7 @@ class AppLogger {
       const durationMs = Date.now() - start
       this.perf(category, operationName, durationMs)
       return result
-    } catch (err: any) {
+    } catch (err: unknown) {
       const durationMs = Date.now() - start
       this.error(category, `Failed ${operationName} after ${durationMs}ms`, err)
       throw err

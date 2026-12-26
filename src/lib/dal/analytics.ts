@@ -5,6 +5,32 @@ import { customersDal } from './customers'
 import { Item, Rental, Customer, Payment, RentalStatus } from '@/types/database'
 import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth, isWithinInterval, subDays } from 'date-fns'
 
+type PaymentAmountDate = Pick<Payment, 'amount' | 'paid_at'>
+type PaymentAmountType = Pick<Payment, 'amount' | 'type'>
+type PaymentSummary = Pick<Payment, 'id' | 'rental_id' | 'amount' | 'paid_at' | 'type' | 'payment_method'>
+type RentalSummary = Pick<Rental, 'id' | 'customer_id' | 'rental_fee' | 'status' | 'pickup_date' | 'return_date'>
+type RentalDateStatus = Pick<Rental, 'pickup_date' | 'status'>
+type RentalItemWithMeta = {
+  item_id: string
+  rental?: { status?: RentalStatus | null; rental_fee?: number | null; deleted_at?: string | null } | null
+}
+
+export interface RentalHistoryRow {
+  id: string
+  customerName: string
+  customerPhone: string
+  pickupDate: string
+  returnDate: string
+  actualReturnDate: string | null
+  status: RentalStatus
+  rentalFee: number
+  paidSum: number
+  balance: number
+  paymentStatus: 'fully_paid' | 'partially_paid' | 'unpaid'
+  itemCount: number
+  notes: string
+}
+
 export interface MainDashboardKPIs {
   totalItems: number
   availableItems: number
@@ -177,7 +203,7 @@ export const analyticsDal = {
 
         const totalItems = items.length
         const availableItems = items.filter(
-          (i) => i.status === 'available' || (i.status as any) === 'in_shop'
+          (i) => i.status === 'available' || (i.status === 'in_shop')
         ).length
         const rentedItems = items.filter((i) => i.status === 'rented').length
         const damagedItems = items.filter((i) => i.status === 'damaged').length
@@ -194,7 +220,7 @@ export const analyticsDal = {
           (r) =>
             r.pickup_date === todayMm &&
             r.status !== 'cancelled' &&
-            (r.status as any) !== 'pending_conflict'
+            r.status !== 'pending_conflict'
         ).length
 
         return {
@@ -219,14 +245,14 @@ export const analyticsDal = {
 
     return {
       totalItems: items.length,
-      availableItems: items.filter((i) => i.status === 'available' || (i.status as any) === 'in_shop').length,
+      availableItems: items.filter((i) => i.status === 'available' || (i.status === 'in_shop')).length,
       rentedItems: items.filter((i) => i.status === 'rented').length,
       damagedItems: items.filter((i) => i.status === 'damaged').length,
       activeRentals: rentals.filter((r) => r.status === 'booked' || r.status === 'picked_up').length,
       overdueReturns: rentals.filter((r) => r.status === 'picked_up' && r.return_date < todayMm).length,
       totalCustomers: customers.length,
       todayRentalCount: rentals.filter(
-        (r) => r.pickup_date === todayMm && r.status !== 'cancelled' && (r.status as any) !== 'pending_conflict'
+        (r) => r.pickup_date === todayMm && r.status !== 'cancelled' && r.status !== 'pending_conflict'
       ).length,
     }
   },
@@ -247,8 +273,8 @@ export const analyticsDal = {
     const monthStartStr = format(startOfMonth(nowMm), 'yyyy-MM-dd')
     const monthEndStr = format(endOfMonth(nowMm), 'yyyy-MM-dd')
 
-    let allPayments: any[] = []
-    let allRentals: any[] = []
+    let allPayments: PaymentSummary[] = []
+    let allRentals: RentalSummary[] = []
 
     if (isSupabaseConfigured()) {
       try {
@@ -311,7 +337,7 @@ export const analyticsDal = {
     let unpaidCount = 0
 
     for (const r of allRentals) {
-      if (r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+      if (r.status === 'cancelled' || r.status === 'pending_conflict') continue
 
       const fee = Number(r.rental_fee) || 0
       const paid = paidPerRental.get(r.id) || 0
@@ -359,7 +385,7 @@ export const analyticsDal = {
       dayMap.set(dStr, { revenue: 0, count: 0 })
     }
 
-    let payments: any[] = []
+    let payments: PaymentAmountDate[] = []
     if (isSupabaseConfigured()) {
       try {
         const { data } = await supabase
@@ -412,8 +438,8 @@ export const analyticsDal = {
       monthMap.set(m, { revenue: 0, rentals: 0 })
     }
 
-    let payments: any[] = []
-    let rentals: any[] = []
+    let payments: PaymentAmountDate[] = []
+    let rentals: RentalDateStatus[] = []
 
     if (isSupabaseConfigured()) {
       try {
@@ -429,8 +455,9 @@ export const analyticsDal = {
     }
 
     if (payments.length === 0 && rentals.length === 0) {
-      rentals = await rentalsDal.getRentals()
-      payments = rentals.flatMap((r) => r.payments || [])
+      const localRentals = await rentalsDal.getRentals()
+      rentals = localRentals
+      payments = localRentals.flatMap((r) => r.payments || [])
     }
 
     for (const p of payments) {
@@ -444,7 +471,7 @@ export const analyticsDal = {
     }
 
     for (const r of rentals) {
-      if (r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+      if (r.status === 'cancelled' || r.status === 'pending_conflict') continue
       if (!r.pickup_date) continue
       const rDate = parseISO(r.pickup_date)
       if (rDate.getFullYear() === year) {
@@ -473,7 +500,7 @@ export const analyticsDal = {
    */
   async getTopRentedJewelry(limit = 6): Promise<TopRentedItem[]> {
     let items: Item[] = []
-    let rentalItems: any[] = []
+    let rentalItems: RentalItemWithMeta[] = []
 
     if (isSupabaseConfigured()) {
       try {
@@ -484,7 +511,7 @@ export const analyticsDal = {
             .select('item_id, rental:rentals(status, rental_fee, deleted_at)'),
         ])
         items = (iRes.data || []) as Item[]
-        rentalItems = riRes.data || []
+        rentalItems = (riRes.data || []) as RentalItemWithMeta[]
       } catch (err) {
         console.warn(err)
       }
@@ -533,7 +560,7 @@ export const analyticsDal = {
    */
   async getInventoryDistribution(): Promise<InventoryDistribution> {
     const items = await itemsDal.getItems('owner')
-    const available = items.filter((i) => i.status === 'available' || (i.status as any) === 'in_shop').length
+    const available = items.filter((i) => i.status === 'available' || (i.status === 'in_shop')).length
     const rented = items.filter((i) => i.status === 'rented').length
     const damaged = items.filter((i) => i.status === 'damaged').length
 
@@ -549,7 +576,7 @@ export const analyticsDal = {
    * 7. PAYMENT TYPE BREAKDOWN
    */
   async getPaymentTypeBreakdown(): Promise<PaymentTypeBreakdown[]> {
-    let payments: any[] = []
+    let payments: PaymentAmountType[] = []
     if (isSupabaseConfigured()) {
       try {
         const { data } = await supabase
@@ -643,7 +670,7 @@ export const analyticsDal = {
     }
 
     for (const r of rentals) {
-      if (r.deleted_at || r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+      if (r.deleted_at || r.status === 'cancelled' || r.status === 'pending_conflict') continue
 
       if (r.pickup_date && dayMap.has(r.pickup_date)) {
         const row = dayMap.get(r.pickup_date)!
@@ -686,7 +713,7 @@ export const analyticsDal = {
       let cashCollected = 0
 
       for (const r of rentals) {
-        if (r.deleted_at || r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+        if (r.deleted_at || r.status === 'cancelled' || r.status === 'pending_conflict') continue
         if (r.pickup_date && r.pickup_date.startsWith(mStr)) {
           totalRentals += 1
           billedRevenue += Number(r.rental_fee) || 0
@@ -718,7 +745,7 @@ export const analyticsDal = {
   },
 
   // C. Rental History Report with Filters
-  async getRentalHistoryReport(filters?: FilterOptions): Promise<any[]> {
+  async getRentalHistoryReport(filters?: FilterOptions): Promise<RentalHistoryRow[]> {
     let rentals = await rentalsDal.getRentals()
 
     if (filters?.startDate) {
@@ -780,7 +807,7 @@ export const analyticsDal = {
 
     return customers.map((c) => {
       const custRentals = rentals.filter(
-        (r) => r.customer_id === c.id && r.status !== 'cancelled' && (r.status as any) !== 'pending_conflict'
+        (r) => r.customer_id === c.id && r.status !== 'cancelled' && r.status !== 'pending_conflict'
       )
 
       let totalSpent = 0
@@ -816,7 +843,7 @@ export const analyticsDal = {
     const rows: OutstandingBalanceRow[] = []
 
     for (const r of rentals) {
-      if (r.deleted_at || r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+      if (r.deleted_at || r.status === 'cancelled' || r.status === 'pending_conflict') continue
 
       const fee = Number(r.rental_fee) || 0
       const paid = (r.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0)
@@ -854,7 +881,7 @@ export const analyticsDal = {
     const itemUsageMap = new Map<string, { count: number; revenue: number }>()
 
     for (const r of rentals) {
-      if (r.deleted_at || r.status === 'cancelled' || (r.status as any) === 'pending_conflict') continue
+      if (r.deleted_at || r.status === 'cancelled' || r.status === 'pending_conflict') continue
 
       for (const ri of r.rental_items || []) {
         const cur = itemUsageMap.get(ri.item_id) || { count: 0, revenue: 0 }

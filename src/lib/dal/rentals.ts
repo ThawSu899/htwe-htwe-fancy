@@ -80,6 +80,24 @@ let localRentalsStore: Rental[] = [
   },
 ]
 
+interface ActiveBookingJoinRow {
+  item_id: string
+  set_id?: string | null
+  blocked_range: string
+  rental_id: string
+  rentals?:
+    | { status?: RentalStatus | null; deleted_at?: string | null; set_id?: string | null }
+    | { status?: RentalStatus | null; deleted_at?: string | null; set_id?: string | null }[]
+    | null
+}
+
+function unwrapRentalJoin(
+  rentals: ActiveBookingJoinRow['rentals']
+): { status?: RentalStatus | null; deleted_at?: string | null; set_id?: string | null } | null {
+  if (!rentals) return null
+  return Array.isArray(rentals) ? rentals[0] ?? null : rentals
+}
+
 export interface CreateRentalInput {
   customer_id: string
   pickup_date: string
@@ -259,21 +277,26 @@ export const rentalsDal = {
           .select('item_id, set_id, blocked_range, rental_id, rentals(status, deleted_at, set_id)')
           .eq('is_active', true)
         if (error) throw error
-        return (data || [])
-          .filter(
-            (row: any) =>
-              !row.rentals?.deleted_at &&
-              row.rentals?.status !== 'cancelled' &&
-              row.rentals?.status !== 'returned' &&
-              row.rentals?.status !== 'pending_conflict'
-          )
-          .map((row: any) => ({
-            itemId: row.item_id,
-            blockedRange: row.blocked_range,
-            rentalId: row.rental_id,
-            status: row.rentals?.status,
-            setId: row.set_id ?? row.rentals?.set_id ?? null,
-          }))
+        return ((data || []) as ActiveBookingJoinRow[])
+          .filter((row) => {
+            const rel = unwrapRentalJoin(row.rentals)
+            return (
+              !rel?.deleted_at &&
+              rel?.status !== 'cancelled' &&
+              rel?.status !== 'returned' &&
+              rel?.status !== 'pending_conflict'
+            )
+          })
+          .map((row) => {
+            const rel = unwrapRentalJoin(row.rentals)
+            return {
+              itemId: row.item_id,
+              blockedRange: row.blocked_range,
+              rentalId: row.rental_id,
+              status: (rel?.status || 'booked') as RentalStatus,
+              setId: row.set_id ?? rel?.set_id ?? null,
+            }
+          })
       } catch (err) {
         console.warn('[rentalsDal] getActiveBookings failed on server, checking cache:', err)
       }
@@ -375,10 +398,10 @@ export const rentalsDal = {
     )
     const rentalIdempotencyKey = generateUuid()
 
-    let resolvedItems =
+    let resolvedItems: NonNullable<CreateRentalInput['items']> =
       input.items && Array.isArray(input.items) && input.items.length > 0
         ? input.items
-        : ((input as any).item_ids || []).map((id: string) => ({
+        : (input.item_ids || []).map((id: string) => ({
             item_id: id,
             pieces_out: 1,
             condition_out: 'good' as const,
@@ -444,7 +467,7 @@ export const rentalsDal = {
         const rentalId = rentalData.id
 
         // 2. Insert rental_items
-        const rentalItemsPayload = resolvedItems.map((item: any) => ({
+        const rentalItemsPayload = resolvedItems.map((item) => ({
           rental_id: rentalId,
           item_id: item.item_id,
           ...(input.set_id ? { set_id: input.set_id } : {}),
@@ -479,7 +502,7 @@ export const rentalsDal = {
 
         const completeRental = await this.getRentalById(rentalId)
         return completeRental || (rentalData as Rental)
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -492,7 +515,7 @@ export const rentalsDal = {
     const dependencies = await findQueuedCreateOperationIds([
       { type: 'CREATE_CUSTOMER', tempId: input.customer_id },
       ...(input.set_id ? [{ type: 'CREATE_SET' as const, tempId: input.set_id }] : []),
-      ...resolvedItems.map((it: any) => ({ type: 'CREATE_ITEM' as const, tempId: it.item_id })),
+      ...resolvedItems.map((it) => ({ type: 'CREATE_ITEM' as const, tempId: it.item_id })),
     ])
 
     await enqueueOperation({
@@ -526,7 +549,7 @@ export const rentalsDal = {
       notes: input.notes || null,
       idempotency_key: rentalIdempotencyKey,
       created_at: new Date().toISOString(),
-      rental_items: resolvedItems.map((it: any, idx: number) => ({
+      rental_items: resolvedItems.map((it, idx: number) => ({
         id: `ri-${tempRentalId}-${idx}`,
         rental_id: tempRentalId,
         item_id: it.item_id,
@@ -667,7 +690,7 @@ export const rentalsDal = {
           await setCachedRentals(cached.map((r) => (r.id === input.rental_id ? updated : r)))
         }
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('[rentalsDal] Server completeReturn failed, queuing offline operation:', err)
       }
     }
@@ -752,13 +775,8 @@ export const rentalsDal = {
           .single()
         if (error) throw error
         return data as Payment
-      } catch (err: any) {
-        if (
-          err?.code === '23505' || 
-          err?.code?.startsWith('23') || 
-          err?.message?.includes('duplicate key') ||
-          err?.message?.includes('violates')
-        ) {
+      } catch (err: unknown) {
+        if (isConstraintOrValidationError(err)) {
           throw err
         }
         console.warn('[rentalsDal] Server recordPayment failed, queuing offline:', err)
@@ -836,7 +854,7 @@ export const rentalsDal = {
           target.status = status
         }
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }

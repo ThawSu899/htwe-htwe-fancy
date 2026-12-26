@@ -1,8 +1,11 @@
 'use client'
 
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import Image from 'next/image'
-import { Camera, Image as ImageIcon } from 'lucide-react'
+import { Camera, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react'
+import { uploadOrCompressPhoto } from '@/lib/storage/photoUpload'
+import { getErrorMessage } from '@/lib/utils/error'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
 
 interface SideBySidePhotoProps {
   photoOutUrl?: string | null
@@ -17,19 +20,49 @@ export function SideBySidePhoto({
   onPhotoInChange,
   readOnly = false,
 }: SideBySidePhotoProps) {
-  const handleSimulatedCapture = () => {
-    if (readOnly || !onPhotoInChange) return
-    // In low-bandwidth environment, users can input URL or snap a local picture
-    const sampleReturnPhotos = [
-      'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=600&q=80',
-    ]
-    const chosen = sampleReturnPhotos[Math.floor(Math.random() * sampleReturnPhotos.length)]
-    onPhotoInChange(chosen)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const { showError, showToast } = useFeedback()
+
+  const handleOpenCapture = () => {
+    if (readOnly || !onPhotoInChange || uploading) return
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !onPhotoInChange) return
+
+    setUploading(true)
+    try {
+      const result = await uploadOrCompressPhoto(file, 'inspection-photos', 'return')
+      onPhotoInChange(result.url)
+      if (result.storage === 'local-data-url') {
+        showToast('ပြန်အပ်ဓာတ်ပုံကို စက်ထဲတွင် ချုံ့သိမ်းပြီးပါပြီ (Offline Ready)', 'info')
+      } else {
+        showToast('ပြန်အပ်ဓာတ်ပုံ တင်ပြီးပါပြီ', 'success')
+      }
+    } catch (err: unknown) {
+      showError(getErrorMessage(err, 'ဓာတ်ပုံ သိမ်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်'))
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
     <div className="grid grid-cols-2 gap-2 my-2">
+      {!readOnly && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+      )}
+
       {/* Photo Out */}
       <div className="flex flex-col items-center p-2 rounded-xl border border-stone-200 bg-stone-50">
         <span className="text-[11px] font-semibold text-stone-600 font-myanmar mb-1">
@@ -68,14 +101,29 @@ export function SideBySidePhoto({
               className="w-full h-28 object-cover rounded-lg border border-amber-300 shadow-inner"
             />
             {!readOnly && (
-              <button
-                type="button"
-                onClick={handleSimulatedCapture}
-                className="absolute bottom-1 right-1 bg-amber-700/80 hover:bg-amber-800 text-white p-1 rounded-md text-[10px] flex items-center space-x-1"
-              >
-                <Camera className="w-3 h-3" />
-                <span className="font-myanmar">အသစ်ရိုက်</span>
-              </button>
+              <div className="absolute bottom-1 right-1 flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={handleOpenCapture}
+                  className="bg-amber-700/90 hover:bg-amber-800 text-white px-1.5 py-1 rounded-md text-[10px] flex items-center space-x-1 disabled:opacity-60"
+                >
+                  {uploading ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Camera className="w-3 h-3" />
+                  )}
+                  <span className="font-myanmar">အသစ်ရိုက်</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onPhotoInChange?.('')}
+                  aria-label="ဓာတ်ပုံဖျက်ရန်"
+                  className="bg-red-700/90 hover:bg-red-800 text-white p-1 rounded-md"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
             )}
           </div>
         ) : (
@@ -83,12 +131,17 @@ export function SideBySidePhoto({
             {!readOnly ? (
               <button
                 type="button"
-                onClick={handleSimulatedCapture}
-                className="flex flex-col items-center text-amber-800 active:scale-95 transition"
+                disabled={uploading}
+                onClick={handleOpenCapture}
+                className="flex flex-col items-center text-amber-800 active:scale-95 transition disabled:opacity-60"
               >
-                <Camera className="w-6 h-6 mb-1 text-amber-600" />
+                {uploading ? (
+                  <Loader2 className="w-6 h-6 mb-1 text-amber-600 animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6 mb-1 text-amber-600" />
+                )}
                 <span className="text-[10px] font-bold font-myanmar">
-                  ဓာတ်ပုံ ရိုက်ကူးမည်
+                  {uploading ? 'သိမ်းနေသည်...' : 'ဓာတ်ပုံ ရိုက်ကူးမည်'}
                 </span>
               </button>
             ) : (

@@ -1,8 +1,10 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { analyticsDal, MainDashboardKPIs } from '@/lib/dal/analytics'
@@ -29,8 +31,9 @@ import {
 } from 'lucide-react'
 
 export default function MainDashboardPage() {
-  const { formatDate, numeralSystem } = useApp()
-  const [todayDisplay, setTodayDisplay] = useState<string>('')
+  const { formatDate } = useApp()
+  const { showError } = useFeedback()
+  const [todayIso, setTodayIso] = useState<string>('')
   const [rentals, setRentals] = useState<Rental[]>([])
   const [kpis, setKpis] = useState<MainDashboardKPIs>({
     totalItems: 0,
@@ -44,7 +47,7 @@ export default function MainDashboardPage() {
   })
   const [loading, setLoading] = useState(true)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const [rentalsData, kpiData] = await Promise.all([
@@ -56,43 +59,46 @@ export default function MainDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     loadData()
-    setTodayDisplay(formatDate(new Date()))
-  }, [numeralSystem, formatDate])
+    setTodayIso(format(new Date(), 'yyyy-MM-dd'))
+  }, [loadData])
 
-  const todayStr = format(new Date(), 'yyyy-MM-dd')
-  const todayDate = startOfDay(new Date())
+  const todayDisplay = todayIso ? formatDate(todayIso) : ''
+  const todayStr = todayIso
+  const todayDate = todayIso ? startOfDay(parseISO(todayIso)) : null
 
   // 1. Pickups today (booked status, pickup_date = today)
-  const pickupsToday = rentals.filter(
-    (r) => r.status === 'booked' && r.pickup_date === todayStr
-  )
+  const pickupsToday = todayStr
+    ? rentals.filter((r) => r.status === 'booked' && r.pickup_date === todayStr)
+    : []
 
   // 2. Returns expected today (picked_up status, return_date = today)
-  const returnsToday = rentals.filter(
-    (r) => r.status === 'picked_up' && r.return_date === todayStr
-  )
+  const returnsToday = todayStr
+    ? rentals.filter((r) => r.status === 'picked_up' && r.return_date === todayStr)
+    : []
 
   // 3. Overdue rentals (picked_up status, return_date < today)
-  const overdueRentals = rentals
-    .filter((r) => {
-      if (r.status !== 'picked_up') return false
-      return isBefore(parseISO(r.return_date), todayDate)
-    })
-    .map((r) => {
-      const lateInfo = calculateLateFee(r.return_date, todayStr, 0)
-      return { rental: r, ...lateInfo }
-    })
+  const overdueRentals = todayDate
+    ? rentals
+        .filter((r) => {
+          if (r.status !== 'picked_up') return false
+          return isBefore(parseISO(r.return_date), todayDate)
+        })
+        .map((r) => {
+          const lateInfo = calculateLateFee(r.return_date, todayStr, 0)
+          return { rental: r, ...lateInfo }
+        })
+    : []
 
   const handleMarkPickedUp = async (rentalId: string) => {
     try {
       await rentalsDal.updateRentalStatus(rentalId, 'picked_up')
       await loadData()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     }
   }
 

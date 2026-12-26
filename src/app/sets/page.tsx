@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { setsDal } from '@/lib/dal/sets'
 import { itemsDal } from '@/lib/dal/items'
@@ -23,6 +25,7 @@ import {
 
 export default function SetsPage() {
   const { formatCurrency, formatNumber } = useApp()
+  const { showError, confirmAction } = useFeedback()
   const [sets, setSets] = useState<Set[]>([])
   const [allItems, setAllItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,7 +52,7 @@ export default function SetsPage() {
       ])
       setSets(setsData)
       setAllItems(itemsData)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load sets data:', err)
     } finally {
       setLoading(false)
@@ -125,20 +128,26 @@ export default function SetsPage() {
 
       setIsModalOpen(false)
       await loadData()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handleSoftDelete = async (id: string) => {
-    if (confirm('ဤအတွဲလိုက်အစုံကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?')) {
+    const confirmed = await confirmAction({
+      title: 'အတွဲလိုက်အစုံ ဖျက်ရန် အတည်ပြုပါ',
+      message: 'ဤအတွဲလိုက်အစုံကို စာရင်းမှ ဖျက်ပစ်ရန် သေချာပါသလား?',
+      confirmLabel: 'ဖျက်မည်',
+      variant: 'danger',
+    })
+    if (confirmed) {
       try {
         await setsDal.softDeleteSet(id)
         await loadData()
-      } catch (err: any) {
-        alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+      } catch (err: unknown) {
+        showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
       }
     }
   }
@@ -147,8 +156,8 @@ export default function SetsPage() {
     try {
       await setsDal.restoreSet(id)
       await loadData()
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     }
   }
 
@@ -398,7 +407,9 @@ export default function SetsPage() {
                   </label>
                   <select
                     value={formPricingMethod}
-                    onChange={(e) => setFormPricingMethod(e.target.value as any)}
+                    onChange={(e) =>
+                      setFormPricingMethod(e.target.value as 'fixed' | 'sum_of_items')
+                    }
                     className="w-full mt-1 p-2 border rounded-xl bg-white font-myanmar focus:ring-2 focus:ring-amber-500 outline-none"
                   >
                     <option value="fixed">ပုံသေငှားရမ်းခနှုန်း (Fixed Price)</option>

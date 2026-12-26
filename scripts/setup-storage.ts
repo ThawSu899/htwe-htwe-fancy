@@ -37,7 +37,15 @@ async function setupStorage() {
     ON storage.objects FOR SELECT
     USING (bucket_id IN ('item-photos', 'inspection-photos'));
 
-    -- 2. Authenticated read for nrc-photos
+    -- 2. Anonymous shop counter uploads allowed ONLY to public photo buckets
+    --    (nrc-photos stays restricted to authenticated access for PII protection)
+    DROP POLICY IF EXISTS "Anon shop devices can upload item and inspection photos" ON storage.objects;
+    CREATE POLICY "Anon shop devices can upload item and inspection photos"
+    ON storage.objects FOR INSERT
+    TO anon
+    WITH CHECK (bucket_id IN ('item-photos', 'inspection-photos'));
+
+    -- 3. Authenticated read for nrc-photos
     DROP POLICY IF EXISTS "Authenticated users can view nrc-photos" ON storage.objects;
     CREATE POLICY "Authenticated users can view nrc-photos"
     ON storage.objects FOR SELECT

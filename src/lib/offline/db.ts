@@ -410,10 +410,10 @@ export async function enqueueOperation(
     const tx = db.transaction(STORES.SYNC_QUEUE, 'readwrite')
     const store = tx.objectStore(STORES.SYNC_QUEUE)
     const req = store.put(record)
-    let reqError: any = null
+    let reqError: DOMException | Error | null = null
     let settled = false
 
-    const fail = (err: any) => {
+    const fail = (err: DOMException | Error | null) => {
       if (settled) return
       settled = true
       safeCloseDB(db)
@@ -676,6 +676,14 @@ export async function saveIdMapping(mapping: {
 
     let outcome: { saved: boolean; record: IdMappingRecord } | null = null
     let conflictErr: Error | null = null
+    let settled = false
+
+    const fail = (err: DOMException | Error | null) => {
+      if (settled) return
+      settled = true
+      safeCloseDB(db)
+      reject(err || new Error('ID mapping transaction aborted'))
+    }
 
     getReq.onsuccess = () => {
       const existing = getReq.result as IdMappingRecord | undefined
@@ -705,12 +713,14 @@ export async function saveIdMapping(mapping: {
         updated_at: nowIso,
       }
       const putReq = store.put(record)
-      putReq.onerror = () => reject(putReq.error)
+      putReq.onerror = () => fail(putReq.error)
       outcome = { saved: true, record }
     }
-    getReq.onerror = () => reject(getReq.error)
+    getReq.onerror = () => fail(getReq.error)
 
     tx.oncomplete = () => {
+      if (settled) return
+      settled = true
       safeCloseDB(db)
       if (conflictErr) {
         reject(conflictErr)
@@ -722,14 +732,8 @@ export async function saveIdMapping(mapping: {
       }
       resolve(outcome)
     }
-    tx.onerror = () => {
-      safeCloseDB(db)
-      reject(tx.error)
-    }
-    tx.onabort = () => {
-      safeCloseDB(db)
-      reject(tx.error || new Error('ID mapping transaction aborted'))
-    }
+    tx.onerror = () => fail(tx.error)
+    tx.onabort = () => fail(tx.error)
   })
 }
 

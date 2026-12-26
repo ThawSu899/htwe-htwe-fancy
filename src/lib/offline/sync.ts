@@ -71,13 +71,12 @@ export async function withCrossTabSyncLock<T>(
   fn: () => Promise<T>,
   options?: { ownerId?: string; leaseMs?: number; nowMs?: number }
 ): Promise<{ acquired: boolean; result?: T; mode: 'web-locks' | 'fallback' }> {
+  const navWithLocks = typeof navigator !== 'undefined' ? (navigator as NavigatorWithLocks) : null
   const hasWebLocks =
-    typeof navigator !== 'undefined' &&
-    Boolean((navigator as any).locks) &&
-    typeof (navigator as any).locks.request === 'function'
+    Boolean(navWithLocks?.locks) && typeof navWithLocks?.locks?.request === 'function'
 
-  if (hasWebLocks) {
-    return (navigator as any).locks.request(
+  if (hasWebLocks && navWithLocks?.locks) {
+    return navWithLocks.locks.request(
       SYNC_LOCK_NAME,
       { mode: 'exclusive', ifAvailable: true },
       async (lock: unknown) => {
@@ -151,6 +150,39 @@ export async function withCrossTabSyncLock<T>(
   }
 }
 
+type NavigatorWithLocks = Navigator & {
+  locks?: {
+    request: <R>(
+      name: string,
+      options: { mode: 'exclusive'; ifAvailable: boolean },
+      callback: (lock: unknown) => Promise<R>
+    ) => Promise<R>
+  }
+}
+
+interface ReturnPaymentPayload {
+  balance_paid?: unknown
+  remaining_balance?: unknown
+  damage_fee?: unknown
+}
+
+interface QueuedRentalItemInput {
+  item_id: string
+  pieces_out?: number
+  condition_out?: string
+  photo_out_url?: string | null
+}
+
+interface ConflictingRentalSummary {
+  id: string
+  status: string
+  pickup_date: string
+  return_date: string
+  customer?: { name?: string | null; phone?: string | null } | null
+}
+
+type SetRowWithItems = Set & { set_items?: { item?: Item | Item[] | null }[] }
+
 export interface NormalizedReturnPayments {
   balancePaid: number
   damageFee: number
@@ -162,7 +194,9 @@ export interface NormalizedReturnPayments {
  * Rejects missing, non-numeric, NaN, Infinity, or negative payment values so missing data
  * is never silently treated as a zero payment.
  */
-export function resolveReturnPaymentAmounts(payload: any): NormalizedReturnPayments {
+export function resolveReturnPaymentAmounts(
+  payload: ReturnPaymentPayload | null | undefined
+): NormalizedReturnPayments {
   if (!payload || typeof payload !== 'object') {
     throw new Error('Invalid RETURN_RENTAL payload: missing payload object')
   }
@@ -548,18 +582,18 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
               const setId = payload.set_id ? await resolveMappedId(payload.set_id) : undefined
               const pickupDate = payload.pickup_date
               const returnDate = payload.return_date
-              const rawResolvedItems: any[] =
+              const rawResolvedItems: QueuedRentalItemInput[] =
                 payload.items ||
                 (payload.item_ids
                   ? payload.item_ids.map((id: string) => ({ item_id: id, pieces_out: 1 }))
                   : [])
               const resolvedItems = await Promise.all(
-                rawResolvedItems.map(async (item: any) => ({
+                rawResolvedItems.map(async (item) => ({
                   ...item,
                   item_id: await resolveMappedId(item.item_id),
                 }))
               )
-              const itemIds: string[] = resolvedItems.map((i: any) => i.item_id)
+              const itemIds: string[] = resolvedItems.map((i) => i.item_id)
 
               // Conflict Check: Check for overlapping active rentals for any of these items
               const { data: existingRentals, error: checkErr } = await supabase
@@ -583,7 +617,7 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
 
               if (checkErr) throw checkErr
 
-              let conflictingRental: any = null
+              let conflictingRental: ConflictingRentalSummary | null = null
               let conflictingItemId: string | null = null
 
               const targetBlockedRange = computeBlockedRange(pickupDate, returnDate)
@@ -592,7 +626,8 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
 
               if (existingRentals && existingRentals.length > 0) {
                 for (const er of existingRentals) {
-                  const r = er.rental as any
+                  const rawRental = er.rental as unknown
+                  const r = (Array.isArray(rawRental) ? rawRental[0] : rawRental) as ConflictingRentalSummary | null | undefined
                   if (!r) continue
 
                   const existingBlocked = computeBlockedRange(r.pickup_date, r.return_date)
@@ -641,7 +676,7 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
                   })
                 }
 
-                const conflictItemsToInsert = resolvedItems.map((i: any) => ({
+                const conflictItemsToInsert = resolvedItems.map((i) => ({
                   rental_id: conflictRental.id,
                   item_id: i.item_id,
                   ...(setId ? { set_id: setId } : {}),
@@ -708,7 +743,7 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
                   })
                 }
 
-                const itemsToInsert = resolvedItems.map((i: any) => ({
+                const itemsToInsert = resolvedItems.map((i) => ({
                   rental_id: newRental.id,
                   item_id: i.item_id,
                   ...(setId ? { set_id: setId } : {}),
@@ -899,10 +934,15 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
           })
           opStatusById.set(op.id, 'synced')
           result.successCount++
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`[Sync] Operation ${op.id} (${op.type}) failed:`, err)
           result.failedCount++
-          const msg = err?.message || 'Unknown network or database error'
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : typeof err === 'object' && err !== null && 'message' in err
+              ? String((err as { message?: unknown }).message || 'Unknown network or database error')
+              : 'Unknown network or database error'
           result.errors.push(msg)
           // Preserve original op.idempotency_key across retries
           await updateQueuedOperation(op.id, {
@@ -940,10 +980,15 @@ export async function processSyncQueue(options?: ProcessSyncOptions): Promise<Sy
         if (!customersRes.error && customersRes.data) await setCachedCustomers(customersRes.data)
         if (!rentalsRes.error && rentalsRes.data) await setCachedRentals(rentalsRes.data as Rental[])
         if (!setsRes.error && setsRes.data) {
-          const mappedSets: Set[] = setsRes.data.map((row: any) => ({
-            ...row,
-            items: (row.set_items || []).map((si: any) => si.item).filter(Boolean) as Item[],
-          }))
+          const mappedSets: Set[] = (setsRes.data as SetRowWithItems[]).map((row) => {
+            const { set_items, ...rest } = row
+            return {
+              ...rest,
+              items: (set_items || [])
+                .map((si) => (Array.isArray(si.item) ? si.item[0] : si.item))
+                .filter((item): item is Item => Boolean(item)),
+            }
+          })
           await setCachedSets(mappedSets)
         }
       } catch (refreshErr) {

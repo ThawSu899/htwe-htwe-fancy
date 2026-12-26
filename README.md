@@ -1,132 +1,102 @@
 # Htwe Htwe Jewelry Rental Manager (ထွေးထွေး ရတနာ အငှားဆိုင်)
 
-A mobile-first, Burmese-language Progressive Web App (PWA) built for a small jewelry rental shop in **Hinthada (ဟင်္သာတမြို့), Myanmar**.
-
-Rental is the primary business; all transactions, inventory, and customer interactions are entered manually by staff without any external AI/OCR dependencies.
+A mobile-first, Burmese-language, offline-capable Progressive Web App (PWA) built for a costume jewelry rental shop in **Hinthada (ဟင်္သာတမြို့), Myanmar**.
 
 ---
 
 ## 🌟 Key Features
 
-1. **Burmese Unicode & Noto Sans Myanmar UI**:
-   - Centralized i18n dictionary (`/src/lib/i18n/mm.ts`).
-   - Dynamic numeral switch: Toggle between **Burmese numerals (၁၂၃)** and **Western numerals (123)** anywhere in the app.
-   - Burmese Kyat (MMK) currency formatting with thousands separators (`၁,၀၀၀ ကျပ်`).
-   - Standard Myanmar date format `DD/MM/YYYY`.
-   - Prominent red banner in Burmese when Supabase is not configured: **"စမ်းသပ်မုဒ် - ဒေတာများ သိမ်းမထားပါ"**.
+1. **Burmese Unicode UI & Self-Hosted Fonts**:
+   - Centralized Burmese i18n dictionary ([src/lib/i18n/mm.ts](./src/lib/i18n/mm.ts)).
+   - `Noto Sans Myanmar` bundled via `next/font/google` (with `Pyidaungsu`/`Padauk` fallbacks) so typography works reliably offline.
+   - Instant toggle between **Burmese numerals (၁၂၃)** and **Western numerals (123)**.
+   - Kyat (MMK) formatting with thousands separators and `DD/MM/YYYY` Myanmar date format.
 
-2. **Costume & Fancy Jewelry Inventory Model (Non-Gold)**:
-   - Piece counts tracked per item and per set (`items.pieces_count`, `rental_items.pieces_out`, `rental_items.pieces_in`).
-   - Condition monitoring (`good`, `minor_damage`, `damaged`, `missing`) with inspection notes.
-   - Automated discrepancy warning: Alerts staff in bright red if returned pieces are fewer than checkout or if pieces are damaged/missing.
-   - Side-by-side photo comparison (`photo_out` vs `photo_in`).
+2. **Costume & Fancy Jewelry Inventory, Sets & Photo Checks**:
+   - Tracks piece counts (`items.pieces_count`, `rental_items.pieces_out`, `rental_items.pieces_in`) and condition states (`good`, `minor_damage`, `damaged`, `missing`).
+   - Automated discrepancy warnings when returned pieces are fewer than checkout or damaged/missing.
+   - Direct camera/gallery capture (`PhotoUploadInput` and `SideBySidePhoto`) with client-side JPEG compression, Supabase Storage upload when online, and compressed local data-URL fallback when offline.
 
-3. **Database-Level Double-Booking Prevention**:
-   - Enforced by PostgreSQL `btree_gist` exclusion constraint:
-     `rental_items(item_id, blocked_range) WHERE (is_active = true)`
-   - Inclusive range bounds (`'[]'`) calculated automatically via trigger from `pickup_date - buffer_days_before` to `return_date + buffer_days_after`.
-   - Cancelled or returned rentals automatically release their dates via trigger.
+3. **Database-Level Double-Booking Prevention & Conflict Queue**:
+   - Enforced in PostgreSQL via `btree_gist` exclusion constraint on `rental_items(item_id, blocked_range) WHERE (is_active = true)`.
+   - Automatic buffer-day blocking and release on return/cancellation via database triggers.
+   - Offline booking conflict resolution UI at `/conflicts`.
 
-4. **Security & Role-Based Access (Owner vs Staff)**:
-   - Real Supabase Email/Password authentication and session guards.
-   - Roles are read directly from the `profiles` table (`owner` | `staff`).
-   - **Staff Safe View (`items_staff_view`)**: Omits `purchase_price` at the database level. Direct table `SELECT` on `items` is restricted to owner via RLS.
-   - Staff cannot view financial reports, alter base prices, or delete records.
-   - **Owner-Only Money RPC (`get_money_report`)**: Server-side `SECURITY DEFINER` check that verifies `is_owner()` before returning any financial or profit data.
-   - **Soft Delete**: `deleted_at` only; hard deletion is prohibited.
-   - **Audit Log**: Triggers log all changes (`INSERT`, `UPDATE`, `SOFT_DELETE`, `DELETE`) with user ID and snapshots.
+4. **Offline-First Sync & Accurate Health Monitoring**:
+   - IndexedDB local queue (`src/lib/offline/`) syncs pending rentals, returns, and mutations back to Supabase when connectivity returns.
+   - `/api/health` enforces a strict 2-second probe timeout with explicit `no-store` headers and is excluded from the Service Worker cache so the header accurately reports `အွန်လိုင်း`, `Offline`, `စစ်ဆေးနေသည်`, or `ကွန်ရက်မရှိပါ`.
+   - Service Worker (`public/sw.js`) precaches core POS routes and PNG/SVG PWA icons (`manifest.json`).
 
-5. **Financial Clarity & Separation of Funds**:
-   - **Deposits Held (`deposit_in - deposit_refund`)**: Reported in a **strictly separate section** as liability, never mixed into shop income.
-   - **Actual Income**: Composed only of `advance + balance + late_fee + damage_fee` (forfeited deposit deductions count as income).
-   - Unpaid balance tracking and item-by-item ROI (rental revenue vs repair costs).
+5. **Operations, CRM, Marketing & Financial Tracking**:
+   - Dedicated modules for **Customers & Analytics**, **Sets**, **Calendar**, **Money Reports & Repairs**, **Marketing & Promotions**, **Staff Operations**, and **Audit History**.
 
 ---
 
-## 🛠️ Supabase Cloud Setup & Onboarding Guide
+## 🔒 Current Access & Security Model (Important)
 
-### Step 1: Create Supabase Project
-1. Log in to [Supabase](https://supabase.com) and create a new project.
-2. Under **Project Settings -> Database**, find your connection string.
-3. Under **Project Settings -> API**, copy your `Project URL` and `anon public key`.
+As of **Phase 2 (Permanent Authentication Removal)**, the app runs **without a login screen** for frictionless in-shop counter use, using Supabase **anonymous client access** (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) on operational tables.
 
-### Step 2: Run Database Migrations in Supabase SQL Editor
-1. In your Supabase Dashboard, click on **SQL Editor** on the left menu.
-2. Click **New query**, paste the entire content of [`supabase/migrations/01_schema.sql`](./supabase/migrations/01_schema.sql), and click **Run**.
-   - This sets up all enums, tables, `profiles`, `items_staff_view`, triggers, RLS policies, and the `get_money_report` RPC.
-3. (Optional Seed) Open a new query, paste the content of [`supabase/seed/seed.sql`](./supabase/seed/seed.sql), and click **Run**.
-   - This seeds 10 sample costume jewelry sets and synthetic test customer accounts. All seeded phones and addresses are synthetic placeholders (e.g. `09000000001`).
+> **Do NOT expose this app directly to the public internet without an outer access control layer.**
+> See [docs/SECURITY_ASSESSMENT.md](./docs/SECURITY_ASSESSMENT.md) for the exact table-level exposure matrix and recommended deployment hardening:
+> - Run on local shop Wi-Fi or a private VPN (**Tailscale**).
+> - Or place behind **Cloudflare Access** / reverse-proxy HTTP Basic Auth.
+> - Never prefix `SUPABASE_SERVICE_ROLE_KEY` or `DATABASE_URL` with `NEXT_PUBLIC_`.
 
-### Step 3: Create the First Owner Account
-1. In Supabase Dashboard, navigate to **Authentication -> Users**.
-2. Click **Add user** -> **Create user**.
-   - Enter your email (e.g. `owner@htwehtwe.com`) and a secure password.
-   - Check **Auto Confirm User** (or verify via email).
-3. The trigger `on_auth_user_created` automatically creates a corresponding row in `public.profiles` with the default role `staff`.
-4. Go back to the **SQL Editor** and promote this account to `owner`:
-   ```sql
-   UPDATE public.profiles
-   SET role = 'owner'
-   WHERE email = 'owner@htwehtwe.com';
-   ```
-5. Confirm the role:
-   ```sql
-   SELECT id, email, role FROM public.profiles WHERE email = 'owner@htwehtwe.com';
-   ```
+*(Legacy login routes `/login` redirect directly to `/` via `src/middleware.ts`.)*
 
-### Step 4: Configure Local Environment Variables
-In PowerShell, create or update `.env.local` in your project root:
+---
+
+## 🛠️ Local Setup
+
+### 1. Configure Environment Variables
+Copy [`.env.example`](./.env.example) to `.env.local` and fill in your local or Supabase project values:
 
 ```powershell
-Set-Content -Path .env.local -Value @"
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
-
-# Postgres connection string for real database tests:
-DATABASE_URL=postgresql://postgres.your-project:your-password@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres
-
-# Optional: set to true only if you want the visual role-switcher button in the header for demo presentations:
-NEXT_PUBLIC_DEMO_MODE=false
-"@
+Copy-Item .env.example .env.local
 ```
 
+Required client variables:
+- `NEXT_PUBLIC_SUPABASE_URL` — e.g. `http://127.0.0.1:55421` (local) or your Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon public key.
+
+CLI/test-only variables (never sent to the browser):
+- `DATABASE_URL` — direct PostgreSQL connection string for migrations, backups, and DB tests.
+- `SUPABASE_SERVICE_ROLE_KEY` — optional, maintenance scripts only.
+
+### 2. Database Schema & Optional Seed
+Apply SQL migrations in `supabase/migrations/` in order (starting from `01_schema.sql`), and optionally run `supabase/seed/seed.sql` for sample data.
+
+If you plan to upload photos directly to Supabase Storage as anonymous shop devices, update the `storage.objects` INSERT policy accordingly (otherwise the app automatically falls back to compressed local JPEG data URLs).
+
 ---
 
-## 🧪 Testing
-
-### 1. Run Unit Tests (Vitest)
-Executes all unit tests for pieces mismatch detection, buffer range & overlap logic, late fee calculation, deposit vs income separation, and Burmese numeral formatting:
+## 🧪 Testing & Verification
 
 ```powershell
+# Unit tests (Vitest)
 npm run test
-```
 
-### 2. Run Real PostgreSQL Booking Conflict Tests
-Runs the self-cleaning test suite against your live Supabase/PostgreSQL instance.
-It prints the target host, runs the 4 conflict cases, and automatically cleans up all test fixtures:
+# TypeScript check
+npx tsc --noEmit
 
-```powershell
-$env:DATABASE_URL="postgresql://postgres.your-project:your-password@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"
+# Lint
+npm run lint
+
+# Production build
+npm run build
+
+# Real PostgreSQL booking conflict & security tests (requires DATABASE_URL)
 npm run test:db
+npm run test:security
 ```
-
-Test cases verified:
-1. Overlapping reservation for the same item is rejected by PostgreSQL exclusion constraint (`23P01 exclusion_violation`).
-2. Booking on the buffer day after scheduled return is rejected.
-3. Booking on the first day after the buffer period is allowed.
-4. A cancelled or returned rental frees its dates for new bookings.
 
 ---
 
 ## 🚀 Running the App
 
 ```powershell
-# Install dependencies
 npm install
-
-# Start local Next.js development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) on your desktop or mobile browser.
+For shop kiosk launch/stop on Windows, see [docs/LOCAL_KIOSK_SETUP.md](./docs/LOCAL_KIOSK_SETUP.md) (`start-htwe-htwe-pos.bat` / `stop-htwe-htwe-pos.bat`).

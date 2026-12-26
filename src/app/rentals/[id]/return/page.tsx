@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { Rental, ItemCondition, Item } from '@/types/database'
@@ -22,6 +24,7 @@ export default function ReturnFlowPage() {
   const params = useParams()
   const router = useRouter()
   const { formatCurrency, formatDate, formatNumber, userRole } = useApp()
+  const { showError, showToast } = useFeedback()
 
   const rentalId = params.id as string
   const [rental, setRental] = useState<Rental | null>(null)
@@ -147,12 +150,12 @@ export default function ReturnFlowPage() {
       })
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        alert('အော့ဖ်လိုင်း ပြန်အပ်မှု အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။')
+        showToast('အော့ဖ်လိုင်း ပြန်အပ်မှု အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။', 'info')
       }
 
       router.push('/')
-    } catch (err: any) {
-      alert(`အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     } finally {
       setIsSubmitting(false)
     }

@@ -1,4 +1,4 @@
-import { Item, ItemStaffView, UserRole } from '@/types/database'
+import { Item, ItemStaffView, ItemStatus, UserRole } from '@/types/database'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import {
   enqueueOperation,
@@ -243,7 +243,7 @@ export const itemsDal = {
         await updateCachedInventory((curr) => [...curr.filter((i) => i.id !== created.id), created])
         localItemsStore.push(created)
         return created
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -322,7 +322,7 @@ export const itemsDal = {
         )
         syncLocalItemUpdate(id, safeUpdates, localItemsStore)
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -387,7 +387,7 @@ export const itemsDal = {
         )
         syncLocalItemUpdate(id, { deleted_at: deletedAt }, localItemsStore)
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -432,7 +432,7 @@ export const itemsDal = {
         )
         syncLocalItemUpdate(id, { deleted_at: null }, localItemsStore)
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -474,7 +474,11 @@ export const itemsDal = {
     })
   },
 
-  async importCsv(itemsToImport: any[]): Promise<void> {
+  async importCsv(
+    itemsToImport: (Omit<Item, 'id' | 'created_at' | 'deleted_at' | 'deleted_by' | 'late_fee_per_day' | 'status'> & {
+      status?: ItemStatus
+    })[]
+  ): Promise<void> {
     for (const item of itemsToImport) {
       await this.createItem({
         ...item,

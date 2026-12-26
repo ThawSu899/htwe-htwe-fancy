@@ -111,7 +111,9 @@ export default function MoneyPage() {
   // Report Data States
   const [dailyReport, setDailyReport] = useState<DailyBusinessRow[]>([])
   const [monthlyReport, setMonthlyReport] = useState<MonthlyBusinessRow[]>([])
-  const [rentalHistoryReport, setRentalHistoryReport] = useState<any[]>([])
+  const [rentalHistoryReport, setRentalHistoryReport] = useState<
+    Awaited<ReturnType<typeof analyticsDal.getRentalHistoryReport>>
+  >([])
   const [customerReport, setCustomerReport] = useState<CustomerRentalHistoryRow[]>([])
   const [balanceReport, setBalanceReport] = useState<OutstandingBalanceRow[]>([])
   const [inventoryReport, setInventoryReport] = useState<InventoryReportRow[]>([])

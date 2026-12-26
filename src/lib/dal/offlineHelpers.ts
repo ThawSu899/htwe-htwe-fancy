@@ -17,9 +17,10 @@ export function isNavigatorOffline(): boolean {
  * Distinguishes PostgreSQL / business validation errors (which must reject immediately
  * instead of silently falling back to the offline queue) from network/outage failures.
  */
-export function isConstraintOrValidationError(err: any): boolean {
-  const code = String(err?.code || '')
-  const message = String(err?.message || '')
+export function isConstraintOrValidationError(err: unknown): boolean {
+  const errObj = err && typeof err === 'object' ? (err as { code?: unknown; message?: unknown }) : null
+  const code = String(errObj?.code || '')
+  const message = String(errObj?.message || (err instanceof Error ? err.message : ''))
   return (
     code === '23P01' ||
     code === '23505' ||

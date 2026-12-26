@@ -30,7 +30,7 @@ export default function AuditPage() {
     try {
       const data = await auditDal.getAuditLogs(100, selectedTable)
       setLogs(data)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load audit logs:', err)
     } finally {
       setLoading(false)

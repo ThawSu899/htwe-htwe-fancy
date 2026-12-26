@@ -9,6 +9,7 @@ import {
   InventoryReportRow,
   MonthlyBusinessRow,
   OutstandingBalanceRow,
+  RentalHistoryRow,
 } from '@/lib/dal/analytics'
 
 export type MoneyReportKey = 'daily' | 'monthly' | 'rentals' | 'customers' | 'balances' | 'inventory'
@@ -22,7 +23,7 @@ interface MoneyReportsSectionProps {
   onResetFilters: () => void
   dailyReport: DailyBusinessRow[]
   monthlyReport: MonthlyBusinessRow[]
-  rentalHistoryReport: any[]
+  rentalHistoryReport: RentalHistoryRow[]
   customerReport: CustomerRentalHistoryRow[]
   balanceReport: OutstandingBalanceRow[]
   inventoryReport: InventoryReportRow[]

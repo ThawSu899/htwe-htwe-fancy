@@ -145,7 +145,7 @@ export function isChecklistAllDone(items: { key: string; completed: boolean }[])
 /**
  * CSV Helpers with UTF-8 BOM
  */
-function escapeCsv(val: any): string {
+function escapeCsv(val: unknown): string {
   if (val === null || val === undefined) return ''
   const str = String(val).replace(/"/g, '""')
   return `"${str}"`

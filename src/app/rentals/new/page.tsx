@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { PhotoUploadInput } from '@/components/PhotoUploadInput'
+import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
 import { customersDal } from '@/lib/dal/customers'
@@ -28,6 +31,7 @@ import {
 export default function NewRentalPage() {
   const router = useRouter()
   const { formatCurrency, formatDate, formatNumber } = useApp()
+  const { showError, showToast } = useFeedback()
 
   // Step state
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
@@ -175,12 +179,12 @@ export default function NewRentalPage() {
       })
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        alert('အော့ဖ်လိုင်းအဖြစ် အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက စနစ်သို့ အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။')
+        showToast('အော့ဖ်လိုင်းအဖြစ် အောင်မြင်စွာ မှတ်တမ်းတင်ပြီးပါပြီ။ အင်တာနက်ပြန်ရပါက စနစ်သို့ အလိုအလျောက် ချိန်ကိုက်ပေးပါမည်။', 'info')
       }
 
       router.push('/')
-    } catch (err: any) {
-      alert(`ငှားရမ်းမှု သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ${err.message}`)
+    } catch (err: unknown) {
+      showError(`ငှားရမ်းမှု သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ${getErrorMessage(err)}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -522,19 +526,21 @@ export default function NewRentalPage() {
             {selectedItems.map((s, idx) => (
               <div
                 key={s.item.id}
-                className="flex items-center justify-between p-2 rounded-lg border border-stone-200 bg-stone-50"
+                className="p-2.5 rounded-xl border border-stone-200 bg-stone-50"
               >
-                <span className="font-sans font-bold text-xs">{s.item.code}</span>
-                <input
-                  type="url"
-                  placeholder="ဓာတ်ပုံ URL (ရွေးချယ်နိုင်သည်)"
+                <PhotoUploadInput
+                  label={s.item.code}
                   value={s.photo_out_url || ''}
-                  onChange={(e) => {
-                    const copy = [...selectedItems]
-                    copy[idx].photo_out_url = e.target.value
-                    setSelectedItems(copy)
+                  bucket="inspection-photos"
+                  prefix={`out-${s.item.code}`}
+                  placeholder="ဓာတ်ပုံ URL (ရွေးချယ်နိုင်သည်)"
+                  onChange={(url) => {
+                    setSelectedItems((prev) =>
+                      prev.map((entry, i) =>
+                        i === idx ? { ...entry, photo_out_url: url } : entry
+                      )
+                    )
                   }}
-                  className="p-1.5 border rounded text-xs w-2/3 bg-white"
                 />
               </div>
             ))}

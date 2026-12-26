@@ -52,11 +52,16 @@ function validatePricingInput(
   }
 }
 
-function mapServerSetRow(row: any): Set {
+type SetRowWithItems = Set & { set_items?: { item?: Item | Item[] | null }[] }
+
+function mapServerSetRow(row: SetRowWithItems): Set {
+  const { set_items, ...rest } = row
   return {
-    ...row,
-    items: (row.set_items || []).map((si: any) => si.item).filter(Boolean) as Item[],
-  } as Set
+    ...rest,
+    items: (set_items || [])
+      .map((si) => (Array.isArray(si.item) ? si.item[0] : si.item))
+      .filter((item): item is Item => Boolean(item)),
+  }
 }
 
 function hydrateSetsWithItems(sets: Set[], itemsPool: Item[]): Set[] {
@@ -282,7 +287,7 @@ export const setsDal = {
         }
         upsertLocalSet(created)
         return created
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -323,9 +328,9 @@ export const setsDal = {
   },
 
   async updateSet(id: string, updates: Partial<Set>): Promise<void> {
-    const safeUpdates: Partial<Set> = { ...updates }
+    const safeUpdates: Partial<Set> & { set_items?: unknown } = { ...updates }
     delete safeUpdates.items
-    delete (safeUpdates as any).set_items
+    delete safeUpdates.set_items
     delete safeUpdates.id
     delete safeUpdates.created_at
 
@@ -375,7 +380,7 @@ export const setsDal = {
         }
         localSetsStore = localSetsStore.map((s) => (s.id === id ? { ...s, ...safeUpdates } : s))
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -434,7 +439,7 @@ export const setsDal = {
           s.id === id ? { ...s, deleted_at: deletedAt } : s
         )
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -495,7 +500,7 @@ export const setsDal = {
         }
         localSetsStore = localSetsStore.map((s) => (s.id === id ? { ...s, deleted_at: null } : s))
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -553,7 +558,7 @@ export const setsDal = {
           )
         }
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }
@@ -623,7 +628,7 @@ export const setsDal = {
             : s
         )
         return
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isConstraintOrValidationError(err)) {
           throw err
         }

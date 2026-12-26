@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { logger } from '@/lib/monitoring/logger'
+import { getErrorMessage } from '@/lib/utils/error'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 export const fetchCache = 'force-no-store'
+
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+  Pragma: 'no-cache',
+  Expires: '0',
+}
 
 export async function GET() {
   const start = Date.now()
@@ -15,10 +22,10 @@ export async function GET() {
 
     if (isSupabaseConfigured()) {
       const dbStart = Date.now()
+      let timeoutId: NodeJS.Timeout | undefined
 
       try {
-        let timeoutId: NodeJS.Timeout | undefined
-        const timeoutPromise = new Promise<{ data: null; error: Error }>((_, reject) => {
+        const timeoutPromise = new Promise<never>((_, reject) => {
           timeoutId = setTimeout(() => reject(new Error('Database probe timed out')), 2000)
         })
 
@@ -30,7 +37,6 @@ export async function GET() {
         })()
 
         const { data, error } = await Promise.race([queryPromise, timeoutPromise])
-        if (timeoutId) clearTimeout(timeoutId)
 
         dbLatencyMs = Date.now() - dbStart
         if (!error && data) {
@@ -40,16 +46,17 @@ export async function GET() {
             errorMsg: error?.message || 'Empty data',
           })
         }
-      } catch (probeErr: any) {
+      } catch (probeErr: unknown) {
         dbLatencyMs = Date.now() - dbStart
         logger.warn('HealthCheck', 'Database connectivity probe failed or timed out', {
-          message: probeErr?.message || 'Unknown probe error',
+          message: getErrorMessage(probeErr, 'Unknown probe error'),
         })
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId)
       }
     }
 
     const totalDurationMs = Date.now() - start
-    const mem = process.memoryUsage()
 
     const healthReport = {
       status: dbConnected ? 'healthy' : 'degraded',
@@ -61,15 +68,6 @@ export async function GET() {
         connected: dbConnected,
         latencyMs: dbLatencyMs,
       },
-      system: {
-        nodeVersion: process.version,
-        platform: process.platform,
-        memory: {
-          heapUsedMb: Math.round((mem.heapUsed / 1024 / 1024) * 100) / 100,
-          heapTotalMb: Math.round((mem.heapTotal / 1024 / 1024) * 100) / 100,
-          rssMb: Math.round((mem.rss / 1024 / 1024) * 100) / 100,
-        },
-      },
       latencyMs: totalDurationMs,
     }
 
@@ -80,27 +78,19 @@ export async function GET() {
 
     return NextResponse.json(healthReport, {
       status: dbConnected ? 200 : 503,
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
-        Pragma: 'no-cache',
-        Expires: '0',
-      },
+      headers: NO_CACHE_HEADERS,
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     logger.error('HealthCheck', 'Health check probe fatal failure', err)
     return NextResponse.json(
       {
         status: 'unhealthy',
         timestamp: new Date().toISOString(),
-        error: err.message || 'Health check error',
+        error: getErrorMessage(err, 'Health check error'),
       },
       {
         status: 500,
-        headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
-          Pragma: 'no-cache',
-          Expires: '0',
-        },
+        headers: NO_CACHE_HEADERS,
       }
     )
   }
