@@ -71,7 +71,7 @@ Recommended options (choose at least one):
 
 - [x] `npx tsc --noEmit` exits `0` (zero TypeScript errors).
 - [x] `npm run lint` exits `0` (zero ESLint warnings/errors).
-- [x] `npm test` passes (125 unit tests across 16 files).
+- [x] `npm test` passes (130 unit tests across 17 files).
 - [x] `npm run build` succeeds (18/18 routes compiled, `Noto Sans Myanmar` self-hosted).
 - [x] `/api/health` enforces 2s probe timeout, `no-store` headers, and omits internal runtime metadata.
 - [x] Service Worker (`public/sw.js` `v4`) precaches all primary POS routes and bypasses `/api/` and Supabase endpoints.

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { RentalVoucherModal } from '@/components/RentalVoucherModal'
+import { downloadCsvFile, generateRentalsCsv } from '@/lib/utils/csv'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
@@ -26,6 +27,7 @@ import {
   Coins,
   ChevronRight,
   Receipt,
+  Download,
 } from 'lucide-react'
 
 export default function RentalsListPage() {
@@ -173,13 +175,27 @@ export default function RentalsListPage() {
           </p>
         </div>
 
-        <Link
-          href="/rentals/new"
-          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition shrink-0"
-        >
-          <Plus className="w-4 h-4 text-stone-950 stroke-[3]" />
-          <span className="font-myanmar font-extrabold">ငှားရမ်းမှုအသစ်ပြုမည်</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const csv = generateRentalsCsv(filteredRentals)
+              downloadCsvFile(csv, `HtweHtwe_Rentals_${new Date().toISOString().slice(0, 10)}.csv`)
+            }}
+            className="bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-700/60 font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
+          >
+            <Download className="w-4 h-4" />
+            <span className="font-myanmar">CSV ထုတ်မည်</span>
+          </button>
+
+          <Link
+            href="/rentals/new"
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
+          >
+            <Plus className="w-4 h-4 text-stone-950 stroke-[3]" />
+            <span className="font-myanmar font-extrabold">ငှားရမ်းမှုအသစ်ပြုမည်</span>
+          </Link>
+        </div>
       </div>
 
       {/* Search & Status Filters */}

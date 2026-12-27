@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { PhotoUploadInput } from '@/components/PhotoUploadInput'
+import { downloadCsvFile, generateItemsCsv } from '@/lib/utils/csv'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
@@ -16,6 +17,7 @@ import {
   Search,
   Plus,
   Copy,
+  Download,
   Upload,
   Gem,
   Lock,
@@ -244,6 +246,17 @@ export default function ItemsPage() {
             <span className="font-myanmar hidden sm:inline">
               {showDeleted ? 'ပုံမှန်စာရင်း' : 'ဖျက်ထားသည်များ'}
             </span>
+          </button>
+          <button
+            onClick={() => {
+              const csv = generateItemsCsv(filteredItems)
+              downloadCsvFile(csv, `HtweHtwe_Items_${new Date().toISOString().slice(0, 10)}.csv`)
+            }}
+            className="px-2.5 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1 active:scale-95 transition"
+            title="CSV Export"
+          >
+            <Download className="w-3.5 h-3.5 text-stone-600" />
+            <span className="font-myanmar hidden sm:inline">CSV ထုတ်မည်</span>
           </button>
           <button
             onClick={() => setIsCsvModalOpen(true)}
