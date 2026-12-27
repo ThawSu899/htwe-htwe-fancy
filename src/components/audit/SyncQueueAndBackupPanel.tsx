@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Clock,
@@ -9,45 +9,33 @@ import {
   Trash2,
   CheckCircle2,
   HardDrive,
+  Upload,
 } from 'lucide-react'
 import { QueuedOperation } from '@/types/database'
 import {
-  getCachedCustomers,
-  getCachedInventory,
-  getCachedRentals,
-  getCachedSets,
   getQueuedOperations,
   removeQueuedOperation,
   updateQueuedOperation,
 } from '@/lib/offline/db'
+import {
+  buildLocalBackupPayload,
+  parseAndValidateBackup,
+  restoreLocalBackup,
+} from '@/lib/offline/backup'
 import { processSyncQueue } from '@/lib/offline/sync'
 import { useSync } from '@/lib/offline/useSync'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { getErrorMessage } from '@/lib/utils/error'
-import { loadLocalArray } from '@/lib/offline/localStore'
-
-function readLocalJsonBackupSlices() {
-  return {
-    repairs: loadLocalArray('hh_offline_repairs_v1', []),
-    marketing_campaigns: loadLocalArray('hh_offline_campaigns_v1', []),
-    marketing_promotions: loadLocalArray('hh_offline_promotions_v1', []),
-    marketing_promotion_usages: loadLocalArray('hh_offline_promo_usages_v1', []),
-    marketing_contents: loadLocalArray('hh_offline_marketing_contents_v1', []),
-    operations_registers: loadLocalArray('hh_offline_ops_registers_v1', []),
-    operations_adjustments: loadLocalArray('hh_offline_ops_adjustments_v1', []),
-    operations_movements: loadLocalArray('hh_offline_ops_movements_v1', []),
-    operations_tasks: loadLocalArray('hh_offline_ops_tasks_v1', []),
-    operations_checklists: loadLocalArray('hh_offline_ops_checklists_v1', []),
-  }
-}
 
 export function SyncQueueAndBackupPanel() {
   const { isOnline, refreshCounts } = useSync()
   const { showSuccess, showError, showToast, confirmAction } = useFeedback()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [ops, setOps] = useState<QueuedOperation[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [restoring, setRestoring] = useState(false)
 
   const loadQueue = useCallback(async () => {
     setLoading(true)
@@ -117,14 +105,6 @@ export function SyncQueueAndBackupPanel() {
   const handleDownloadBackup = async () => {
     setExporting(true)
     try {
-      const [items, customers, rentals, sets, syncQueue] = await Promise.all([
-        getCachedInventory().catch(() => []),
-        getCachedCustomers().catch(() => []),
-        getCachedRentals().catch(() => []),
-        getCachedSets().catch(() => []),
-        getQueuedOperations().catch(() => []),
-      ])
-
       const now = new Date()
       const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
         now.getDate()
@@ -132,18 +112,7 @@ export function SyncQueueAndBackupPanel() {
         now.getMinutes()
       ).padStart(2, '0')}`
 
-      const payload = {
-        app: 'htwe-htwe-jewelry-rental',
-        exported_at: now.toISOString(),
-        indexed_db: {
-          items,
-          customers,
-          rentals,
-          sets,
-          sync_queue: syncQueue,
-        },
-        local_storage: readLocalJsonBackupSlices(),
-      }
+      const payload = await buildLocalBackupPayload(now)
 
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: 'application/json;charset=utf-8',
@@ -164,6 +133,35 @@ export function SyncQueueAndBackupPanel() {
     }
   }
 
+  const handleRestoreFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setRestoring(true)
+    try {
+      const rawText = await file.text()
+      const validated = parseAndValidateBackup(rawText)
+      const confirmed = await confirmAction({
+        title: 'Local JSON Backup ပြန်သွင်းရန် အတည်ပြုပါ',
+        message: `ပစ္စည်း ${validated.indexed_db.items.length} ခု၊ ဖောက်သည် ${validated.indexed_db.customers.length} ဦး၊ အငှား ${validated.indexed_db.rentals.length} ခု၊ အတွဲ ${validated.indexed_db.sets.length} ခု ကို local cache ထဲသို့ ပြန်သွင်းပါမည်။ (လက်ရှိ Sync Queue ကို မထိပါ။)`,
+        confirmLabel: 'ပြန်သွင်းမည်',
+        variant: 'primary',
+      })
+      if (!confirmed) return
+
+      const summary = await restoreLocalBackup(validated)
+      showSuccess(
+        `Backup ပြန်သွင်းပြီးပါပြီ (ပစ္စည်း ${summary.items}၊ ဖောက်သည် ${summary.customers}၊ အငှား ${summary.rentals})`
+      )
+      await Promise.all([loadQueue(), refreshCounts()])
+    } catch (err: unknown) {
+      showError(`Backup ပြန်သွင်းရာတွင် မအောင်မြင်ပါ: ${getErrorMessage(err)}`)
+    } finally {
+      setRestoring(false)
+    }
+  }
+
   return (
     <section className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
@@ -178,6 +176,14 @@ export function SyncQueueAndBackupPanel() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleRestoreFileSelected}
+            className="hidden"
+          />
+
           <button
             type="button"
             onClick={loadQueue}
@@ -186,6 +192,16 @@ export function SyncQueueAndBackupPanel() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>ပြန်စစ်</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={restoring}
+            className="px-3 py-1.5 rounded-xl border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold font-myanmar flex items-center gap-1.5 active:scale-95 transition disabled:opacity-60"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{restoring ? 'သွင်းနေသည်...' : 'Backup ပြန်သွင်း'}</span>
           </button>
 
           <button
