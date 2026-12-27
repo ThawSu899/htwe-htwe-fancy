@@ -71,10 +71,12 @@ Recommended options (choose at least one):
 
 - [x] `npx tsc --noEmit` exits `0` (zero TypeScript errors).
 - [x] `npm run lint` exits `0` (zero ESLint warnings/errors).
-- [x] `npm test` passes (116 unit tests across 14 files).
+- [x] `npm test` passes (122 unit tests across 15 files).
 - [x] `npm run build` succeeds (18/18 routes compiled, `Noto Sans Myanmar` self-hosted).
 - [x] `/api/health` enforces 2s probe timeout, `no-store` headers, and omits internal runtime metadata.
-- [x] Service Worker (`public/sw.js` `v3`) bypasses `/api/` and Supabase endpoints.
+- [x] Service Worker (`public/sw.js` `v4`) precaches all primary POS routes and bypasses `/api/` and Supabase endpoints.
+- [x] Thermal receipt voucher (`58mm`/`80mm` print + Viber/Messenger copy), dashboard reminder copy, and `/audit` Sync Queue + Local JSON Backup enabled.
+- [x] GitHub Actions CI workflow (`.github/workflows/ci.yml`) configured for `tsc`, `lint`, `test`, and `build`.
 - [x] Cash-only, `late_fee = 0`, `deposit_amount = 0` rules enforced.
 - [x] Burmese (၁၂၃) / Western (123) numeral toggle working across the app.
 - [x] No `SUPABASE_SERVICE_ROLE_KEY` exposed in client bundles.

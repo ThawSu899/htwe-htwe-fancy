@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htwe-htwe-jewelry-v3'
+const CACHE_NAME = 'htwe-htwe-jewelry-v4'
 const STATIC_ASSETS = [
   '/',
   '/rentals',
@@ -7,6 +7,11 @@ const STATIC_ASSETS = [
   '/customers',
   '/sets',
   '/money',
+  '/audit',
+  '/calendar',
+  '/conflicts',
+  '/operations',
+  '/marketing',
   '/manifest.json',
   '/icon.svg',
   '/icon-192.png',
