@@ -58,6 +58,15 @@ export default function ConflictsPage() {
     loadData()
   }, [loadData])
 
+  useEffect(() => {
+    if (!resolutionMode) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setResolutionMode(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [resolutionMode])
+
   const openReassignModal = (conflict: OfflineConflict) => {
     setSelectedConflict(conflict)
     setResolutionMode('reassign')
@@ -139,6 +148,7 @@ export default function ConflictsPage() {
         </div>
 
         <button
+          type="button"
           onClick={loadData}
           className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl text-xs font-myanmar flex items-center space-x-1.5 border border-stone-700 shadow active:scale-95 transition"
         >
@@ -160,6 +170,7 @@ export default function ConflictsPage() {
 
           return (
             <button
+              type="button"
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 rounded-xl text-xs font-myanmar font-semibold transition ${
@@ -285,18 +296,21 @@ export default function ConflictsPage() {
                 {conflict.status === 'pending' && (
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-stone-100 justify-end">
                     <button
+                      type="button"
                       onClick={() => openReassignModal(conflict)}
                       className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs font-myanmar shadow-sm active:scale-95 transition"
                     >
                       အခြားပစ္စည်းဖြင့် အစားထိုးမည်
                     </button>
                     <button
+                      type="button"
                       onClick={() => openRescheduleModal(conflict)}
                       className="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white font-bold rounded-xl text-xs font-myanmar shadow-sm active:scale-95 transition"
                     >
                       ရက်စွဲ ပြောင်းလဲသတ်မှတ်မည်
                     </button>
                     <button
+                      type="button"
                       onClick={() => openRejectModal(conflict)}
                       className="px-3.5 py-2 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-xl text-xs font-myanmar active:scale-95 transition"
                     >

@@ -95,6 +95,17 @@ export default function CustomersPage() {
     loadData()
   }, [loadData])
 
+  useEffect(() => {
+    if (!isAddModalOpen && !isMessageModalOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setIsAddModalOpen(false)
+      setIsMessageModalOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isAddModalOpen, isMessageModalOpen])
+
   const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name || !phone) return
@@ -209,6 +220,7 @@ export default function CustomersPage() {
 
           {/* Add Customer Button */}
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
             className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow active:scale-95 transition"
           >
