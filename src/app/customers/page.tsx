@@ -286,6 +286,7 @@ export default function CustomersPage() {
       {/* Customer Segmentation Filter Pills */}
       <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-myanmar">
         <button
+          type="button"
           onClick={() => setSelectedSegment('all')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'all'
@@ -297,6 +298,7 @@ export default function CustomersPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setSelectedSegment('vip')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'vip'
@@ -308,6 +310,7 @@ export default function CustomersPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setSelectedSegment('regular')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'regular'
@@ -319,6 +322,7 @@ export default function CustomersPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setSelectedSegment('new')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'new'
@@ -330,6 +334,7 @@ export default function CustomersPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setSelectedSegment('outstanding')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'outstanding'
@@ -341,6 +346,7 @@ export default function CustomersPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setSelectedSegment('inactive')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             selectedSegment === 'inactive'
@@ -479,6 +485,7 @@ export default function CustomersPage() {
 
                 <div className="flex items-center space-x-1.5">
                   <button
+                    type="button"
                     onClick={() => handleToggleFlag(selectedProfile.customer.id)}
                     className={`p-1.5 rounded-lg border text-xs font-myanmar flex items-center space-x-1 active:scale-95 transition ${
                       selectedProfile.customer.flagged
@@ -504,6 +511,7 @@ export default function CustomersPage() {
                 </Link>
 
                 <button
+                  type="button"
                   onClick={() => setIsMessageModalOpen(true)}
                   className="flex items-center justify-center space-x-1.5 py-2 px-3 bg-amber-50 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold font-myanmar hover:bg-amber-100 transition active:scale-95"
                 >

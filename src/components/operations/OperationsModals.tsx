@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Coins, ShieldCheck, X } from 'lucide-react'
 import {
   DailyCashRegister,
@@ -132,6 +132,37 @@ export function OperationsModals({
   checklistMode,
   onSaveChecklist,
 }: OperationsModalsProps) {
+  useEffect(() => {
+    const anyOpen =
+      isAdjModalOpen ||
+      isCloseModalOpen ||
+      isTaskModalOpen ||
+      isMoveModalOpen ||
+      Boolean(tempChecklist)
+    if (!anyOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (isAdjModalOpen) setIsAdjModalOpen(false)
+      if (isCloseModalOpen) setIsCloseModalOpen(false)
+      if (isTaskModalOpen) setIsTaskModalOpen(false)
+      if (isMoveModalOpen) setIsMoveModalOpen(false)
+      if (tempChecklist) setTempChecklist(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [
+    isAdjModalOpen,
+    isCloseModalOpen,
+    isTaskModalOpen,
+    isMoveModalOpen,
+    tempChecklist,
+    setIsAdjModalOpen,
+    setIsCloseModalOpen,
+    setIsTaskModalOpen,
+    setIsMoveModalOpen,
+    setTempChecklist,
+  ])
+
   return (
     <>
       {/* MODAL 1: ADD CASH ADJUSTMENT */}

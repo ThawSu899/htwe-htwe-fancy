@@ -255,6 +255,7 @@ export default function ItemsPage() {
             <span className="hidden sm:inline">စျေးနှုန်းနှင့် စာရင်းအင်း</span>
           </Link>
           <button
+            type="button"
             onClick={() => setShowDeleted(!showDeleted)}
             className={`px-2.5 py-1.5 border rounded-xl text-xs font-semibold flex items-center space-x-1 active:scale-95 transition ${
               showDeleted
@@ -278,6 +279,7 @@ export default function ItemsPage() {
             <span className="font-myanmar hidden sm:inline">ကုဒ်တံဆိပ်</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               const csv = generateItemsCsv(filteredItems)
               downloadCsvFile(csv, `HtweHtwe_Items_${new Date().toISOString().slice(0, 10)}.csv`)
@@ -290,6 +292,7 @@ export default function ItemsPage() {
             <span className="font-myanmar hidden sm:inline">CSV ထုတ်မည်</span>
           </button>
           <button
+            type="button"
             onClick={() => setIsCsvModalOpen(true)}
             className="px-2.5 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1 active:scale-95 transition"
             title="CSV Import"
@@ -298,6 +301,7 @@ export default function ItemsPage() {
             <span className="font-myanmar hidden sm:inline">CSV မှသွင်းမည်</span>
           </button>
           <button
+            type="button"
             onClick={openAddModal}
             className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow active:scale-95 transition"
           >
@@ -332,6 +336,7 @@ export default function ItemsPage() {
             { id: 'repair', label: mm.itemStatus.repair },
           ].map((pill) => (
             <button
+              type="button"
               key={pill.id}
               onClick={() => setSelectedStatus(pill.id)}
               className={`px-3 py-1 rounded-full whitespace-nowrap text-xs font-medium font-myanmar transition ${
@@ -477,6 +482,7 @@ export default function ItemsPage() {
                     </>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => handleRestore(item.id)}
                       className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs flex items-center space-x-1 active:scale-95 transition font-myanmar font-semibold"
                     >
@@ -499,6 +505,7 @@ export default function ItemsPage() {
           </span>
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-myanmar font-medium"
@@ -506,6 +513,7 @@ export default function ItemsPage() {
               နောက်သို့
             </button>
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-myanmar font-medium"

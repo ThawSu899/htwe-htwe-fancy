@@ -70,6 +70,15 @@ export default function CustomerProfilePage() {
   const [selectedRentalId, setSelectedRentalId] = useState<string>('')
   const [copied, setCopied] = useState(false)
 
+  useEffect(() => {
+    if (!isMessageModalOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMessageModalOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isMessageModalOpen])
+
   const loadCustomerData = useCallback(async () => {
     if (!customerId) return
     setLoading(true)

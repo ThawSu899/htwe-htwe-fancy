@@ -217,6 +217,7 @@ export default function RentalsListPage() {
             const isActive = statusFilter === tab.id
             return (
               <button
+                type="button"
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-myanmar whitespace-nowrap transition active:scale-95 font-medium ${
@@ -358,6 +359,7 @@ export default function RentalsListPage() {
 
                   {isBooked && (
                     <button
+                      type="button"
                       onClick={() => handleMarkPickedUp(rental.id)}
                       className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs font-myanmar shadow-sm active:scale-95 transition"
                     >
@@ -388,6 +390,7 @@ export default function RentalsListPage() {
             </span>
             <div className="flex items-center space-x-2">
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
                 className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-medium"
@@ -395,6 +398,7 @@ export default function RentalsListPage() {
                 နောက်သို့
               </button>
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
                 className="px-3 py-1.5 rounded-xl border border-stone-200 text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-50 font-medium"
