@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { PhotoUploadInput } from '@/components/PhotoUploadInput'
+import { ItemStickerSheetModal } from '@/components/items/ItemStickerSheetModal'
 import { downloadCsvFile, generateItemsCsv } from '@/lib/utils/csv'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
@@ -27,6 +28,7 @@ import {
   AlertTriangle,
   X,
   BarChart3,
+  Tag,
 } from 'lucide-react'
 
 export default function ItemsPage() {
@@ -44,6 +46,7 @@ export default function ItemsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | ItemStaffView | null>(null)
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false)
+  const [isStickerModalOpen, setIsStickerModalOpen] = useState(false)
   const [csvText, setCsvText] = useState('')
 
   // Form fields
@@ -216,7 +219,7 @@ export default function ItemsPage() {
   return (
     <div className="space-y-4 pb-6">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold text-stone-900 font-myanmar">
             {mm.items.title}
@@ -225,7 +228,7 @@ export default function ItemsPage() {
             စုစုပေါင်း: {formatNumber(items.length)} မျိုး {showDeleted && '(ဖျက်ထားသော စာရင်းများ)'}
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/items/analytics"
             className="px-2.5 py-1.5 border border-amber-900/40 rounded-xl text-xs font-bold bg-stone-900 text-amber-300 hover:bg-stone-800 flex items-center space-x-1.5 active:scale-95 transition shadow-sm font-myanmar"
@@ -246,6 +249,16 @@ export default function ItemsPage() {
             <span className="font-myanmar hidden sm:inline">
               {showDeleted ? 'ပုံမှန်စာရင်း' : 'ဖျက်ထားသည်များ'}
             </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsStickerModalOpen(true)}
+            aria-label="ကုဒ်တံဆိပ် Print ထုတ်မည်"
+            className="px-2.5 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1 active:scale-95 transition"
+            title="ကုဒ်တံဆိပ် Print ထုတ်မည် (Code Stickers)"
+          >
+            <Tag className="w-3.5 h-3.5 text-amber-700" />
+            <span className="font-myanmar hidden sm:inline">ကုဒ်တံဆိပ်</span>
           </button>
           <button
             onClick={() => {
@@ -698,6 +711,12 @@ export default function ItemsPage() {
           </div>
         </div>
       )}
+
+      <ItemStickerSheetModal
+        isOpen={isStickerModalOpen}
+        onClose={() => setIsStickerModalOpen(false)}
+        items={filteredItems}
+      />
     </div>
   )
 }
