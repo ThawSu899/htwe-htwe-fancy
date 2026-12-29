@@ -470,6 +470,7 @@ export default function OperationsPage() {
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setIsAdjModalOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-2 bg-amber-950/70 hover:bg-amber-900/80 text-amber-300 border border-amber-700/60 rounded-xl text-xs font-semibold font-myanmar transition active:scale-95"
           >
@@ -478,6 +479,7 @@ export default function OperationsPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setIsTaskModalOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-2 bg-stone-900 hover:bg-stone-850 text-stone-200 border border-stone-800 rounded-xl text-xs font-semibold font-myanmar transition active:scale-95"
           >
@@ -486,6 +488,7 @@ export default function OperationsPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setIsMoveModalOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-2 bg-stone-900 hover:bg-stone-850 text-stone-200 border border-stone-800 rounded-xl text-xs font-semibold font-myanmar transition active:scale-95"
           >
@@ -494,6 +497,7 @@ export default function OperationsPage() {
           </button>
 
           <button
+            type="button"
             onClick={exportCashCsv}
             title="ယနေ့ ငွေစာရင်း CSV ဒေါင်းလုဒ်"
             className="flex items-center space-x-1 px-3 py-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 rounded-xl text-xs font-bold font-myanmar shadow hover:from-amber-400 hover:to-yellow-300 transition active:scale-95"
@@ -547,6 +551,7 @@ export default function OperationsPage() {
       {/* Navigation Tabs */}
       <div className="flex items-center space-x-1 sm:space-x-2 border-b border-stone-800 pb-3 overflow-x-auto scrollbar-none">
         <button
+          type="button"
           onClick={() => setActiveTab('overview')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'overview'
@@ -558,6 +563,7 @@ export default function OperationsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('cash')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'cash'
@@ -569,6 +575,7 @@ export default function OperationsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('checklists')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'checklists'
@@ -580,6 +587,7 @@ export default function OperationsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('movements')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'movements'
@@ -591,6 +599,7 @@ export default function OperationsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('tasks')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'tasks'
@@ -602,6 +611,7 @@ export default function OperationsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('reports')}
           className={`px-3 py-2 rounded-xl text-xs font-semibold font-myanmar whitespace-nowrap transition active:scale-95 ${
             activeTab === 'reports'

@@ -46,6 +46,7 @@ export function MarketingCampaignsTab({
     <div className="space-y-4">
       <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-myanmar">
         <button
+          type="button"
           onClick={() => setCampaignStatusFilter('all')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             campaignStatusFilter === 'all'
@@ -57,6 +58,7 @@ export function MarketingCampaignsTab({
         </button>
 
         <button
+          type="button"
           onClick={() => setCampaignStatusFilter('active')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             campaignStatusFilter === 'active'
@@ -68,6 +70,7 @@ export function MarketingCampaignsTab({
         </button>
 
         <button
+          type="button"
           onClick={() => setCampaignStatusFilter('draft')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             campaignStatusFilter === 'draft'
@@ -79,6 +82,7 @@ export function MarketingCampaignsTab({
         </button>
 
         <button
+          type="button"
           onClick={() => setCampaignStatusFilter('completed')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             campaignStatusFilter === 'completed'
@@ -90,6 +94,7 @@ export function MarketingCampaignsTab({
         </button>
 
         <button
+          type="button"
           onClick={() => setCampaignStatusFilter('paused')}
           className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
             campaignStatusFilter === 'paused'
@@ -198,6 +203,7 @@ export function MarketingCampaignsTab({
 
                 <div className="flex items-center space-x-2">
                   <button
+                    type="button"
                     onClick={() => onEditCampaign(c.campaign)}
                     className="px-3 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-bold font-myanmar transition"
                   >
@@ -244,6 +250,7 @@ export function MarketingPromotionsTab({
 
         <div className="flex items-center space-x-2">
           <button
+            type="button"
             onClick={onDownloadUsageCsv}
             className="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold font-myanmar flex items-center space-x-1 hover:bg-stone-200 active:scale-95 transition"
           >
@@ -252,6 +259,7 @@ export function MarketingPromotionsTab({
           </button>
 
           <button
+            type="button"
             onClick={onOpenNewPromo}
             className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold font-myanmar flex items-center space-x-1 active:scale-95 transition"
           >
@@ -326,6 +334,7 @@ export function MarketingPromotionsTab({
 
             <div className="pt-2 border-t flex justify-end">
               <button
+                type="button"
                 onClick={() => onTogglePromoActive(p)}
                 className={`px-3 py-1 rounded-lg text-xs font-bold font-myanmar transition ${
                   p.is_active
@@ -436,6 +445,7 @@ export function MarketingContentTab({
         </div>
 
         <button
+          type="button"
           onClick={onOpenNewContent}
           className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold font-myanmar flex items-center space-x-1 active:scale-95 transition"
         >
@@ -489,6 +499,7 @@ export function MarketingContentTab({
               </span>
 
               <button
+                type="button"
                 onClick={() => onCopyContent(cnt.id, cnt.body_burmese)}
                 className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-stone-900 text-amber-300 text-xs font-bold font-myanmar hover:bg-stone-800 active:scale-95 transition"
               >

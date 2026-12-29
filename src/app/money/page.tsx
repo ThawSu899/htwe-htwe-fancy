@@ -281,6 +281,7 @@ export default function MoneyPage() {
 
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => setIsRepairModalOpen(true)}
               className="bg-stone-900 hover:bg-stone-850 text-amber-300 border border-amber-600/50 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow active:scale-95 transition"
             >
@@ -379,6 +380,7 @@ export default function MoneyPage() {
         {/* Navigation Tabs */}
         <div className="flex border-b border-stone-800 pt-1 space-x-1 sm:space-x-2 text-xs font-myanmar overflow-x-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('analytics')}
             className={`px-3.5 py-2 rounded-t-xl font-bold flex items-center space-x-1.5 transition whitespace-nowrap ${
               activeTab === 'analytics'
@@ -391,6 +393,7 @@ export default function MoneyPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('reports')}
             className={`px-3.5 py-2 rounded-t-xl font-bold flex items-center space-x-1.5 transition whitespace-nowrap ${
               activeTab === 'reports'
@@ -403,6 +406,7 @@ export default function MoneyPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('payments')}
             className={`px-3.5 py-2 rounded-t-xl font-bold flex items-center space-x-1.5 transition whitespace-nowrap ${
               activeTab === 'payments'
@@ -415,6 +419,7 @@ export default function MoneyPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('repairs')}
             className={`px-3.5 py-2 rounded-t-xl font-bold flex items-center space-x-1.5 transition whitespace-nowrap ${
               activeTab === 'repairs'
@@ -490,6 +495,7 @@ export default function MoneyPage() {
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setActiveTab('reports')
                   setActiveReport('balances')
@@ -641,6 +647,7 @@ export default function MoneyPage() {
               </span>
               <div className="flex items-center space-x-2">
                 <button
+                  type="button"
                   onClick={() => setPaymentPage((p) => Math.max(1, p - 1))}
                   disabled={paymentPage === 1}
                   className="px-3 py-1.5 rounded-xl border border-stone-800 bg-stone-900 text-amber-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-850"
@@ -648,6 +655,7 @@ export default function MoneyPage() {
                   နောက်သို့
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPaymentPage((p) => Math.min(totalPaymentPages, p + 1))}
                   disabled={paymentPage === totalPaymentPages}
                   className="px-3 py-1.5 rounded-xl border border-stone-800 bg-stone-900 text-amber-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-stone-850"
@@ -675,6 +683,7 @@ export default function MoneyPage() {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setIsRepairModalOpen(true)}
               className="bg-amber-600 hover:bg-amber-700 text-stone-950 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow active:scale-95 transition"
             >
