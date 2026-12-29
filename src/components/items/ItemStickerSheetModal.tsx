@@ -71,10 +71,10 @@ export function ItemStickerSheetModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-stone-950 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="bg-stone-950 text-white px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <Tag className="w-4 h-4 text-amber-400 shrink-0" />
-            <h3 className="font-bold text-sm font-myanmar text-amber-300">
+            <h3 className="font-bold text-sm font-myanmar text-amber-300 leading-snug truncate">
               ပစ္စည်းကုဒ်တံဆိပ် စာရွက် (Code Stickers)
             </h3>
           </div>
@@ -82,7 +82,7 @@ export function ItemStickerSheetModal({
             type="button"
             onClick={onClose}
             aria-label="ပိတ်ရန်"
-            className="p-1 rounded-full hover:bg-stone-800 text-stone-300"
+            className="p-1 rounded-full hover:bg-stone-800 text-stone-300 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

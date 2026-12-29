@@ -101,7 +101,7 @@ export function MarketingCampaignsTab({
         </button>
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3 min-w-0">
         {filteredCampaigns.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 text-center border border-stone-200 text-xs text-stone-400 font-myanmar">
             ကမ်ပိန်း မှတ်တမ်း မရှိသေးပါ
