@@ -495,13 +495,22 @@ export default function ItemsPage() {
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingItem ? 'ပစ္စည်းအချက်အလက် ပြင်ဆင်မည်' : 'ပစ္စည်းအသစ် ထည့်သွင်းမည်'}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
+        >
           <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
             <div className="flex justify-between items-center pb-2 border-b">
               <h3 className="text-base font-bold text-stone-900 font-myanmar">
                 {editingItem ? 'ပစ္စည်းအချက်အလက် ပြင်ဆင်မည်' : 'ပစ္စည်းအသစ် ထည့်သွင်းမည်'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)}>
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsModalOpen(false)}
+              >
                 <X className="w-5 h-5 text-stone-500" />
               </button>
             </div>
@@ -670,13 +679,22 @@ export default function ItemsPage() {
 
       {/* CSV Import Modal */}
       {isCsvModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={mm.actions.importCsv}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
             <div className="flex justify-between items-center pb-2 border-b">
               <h3 className="text-base font-bold text-stone-900 font-myanmar">
                 {mm.actions.importCsv}
               </h3>
-              <button onClick={() => setIsCsvModalOpen(false)}>
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsCsvModalOpen(false)}
+              >
                 <X className="w-5 h-5 text-stone-500" />
               </button>
             </div>

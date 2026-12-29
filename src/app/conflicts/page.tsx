@@ -312,7 +312,18 @@ export default function ConflictsPage() {
 
       {/* Resolution Modal */}
       {resolutionMode && selectedConflict && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            resolutionMode === 'reassign'
+              ? 'အခြားပစ္စည်းဖြင့် အစားထိုး အတည်ပြုခြင်း'
+              : resolutionMode === 'reschedule'
+              ? 'ရက်စွဲ ပြောင်းလဲ အတည်ပြုခြင်း'
+              : 'စာချုပ် ပယ်ဖျက်ခြင်း'
+          }
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-amber-200">
             <div className="flex justify-between items-center pb-2 border-b">
               <h3 className="text-base font-bold text-stone-900 font-myanmar flex items-center space-x-1.5">
@@ -326,6 +337,8 @@ export default function ConflictsPage() {
                 </span>
               </h3>
               <button
+                type="button"
+                aria-label="ပိတ်ရန်"
                 onClick={() => setResolutionMode(null)}
                 className="p-1 rounded-full text-stone-400 hover:text-stone-700"
               >

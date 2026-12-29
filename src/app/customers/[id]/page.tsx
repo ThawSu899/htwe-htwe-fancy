@@ -637,7 +637,12 @@ export default function CustomerProfilePage() {
 
       {/* Message Templates Drawer / Modal */}
       {isMessageModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ဖောက်သည် ဆက်သွယ်ရေး မက်ဆေ့ခ်ျ ပုံစံတိုများ"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+        >
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b pb-3">
@@ -648,6 +653,8 @@ export default function CustomerProfilePage() {
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="ပိတ်ရန်"
                 onClick={() => setIsMessageModalOpen(false)}
                 className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
               >

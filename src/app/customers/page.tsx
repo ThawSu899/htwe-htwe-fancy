@@ -627,13 +627,22 @@ export default function CustomersPage() {
 
       {/* Add Customer Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={mm.actions.addNewCustomer}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in"
+        >
           <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-stone-200">
             <div className="flex justify-between items-center pb-2 border-b">
               <h3 className="text-base font-bold text-stone-900 font-myanmar">
                 {mm.actions.addNewCustomer}
               </h3>
-              <button onClick={() => setIsAddModalOpen(false)}>
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsAddModalOpen(false)}
+              >
                 <X className="w-5 h-5 text-stone-500" />
               </button>
             </div>
@@ -728,7 +737,12 @@ export default function CustomersPage() {
 
       {/* Quick Message Modal */}
       {isMessageModalOpen && selectedProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedProfile.customer.name} အတွက် မက်ဆေ့ခ်ျ ပုံစံတိုများ`}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+        >
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center space-x-2">
@@ -738,6 +752,8 @@ export default function CustomersPage() {
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="ပိတ်ရန်"
                 onClick={() => setIsMessageModalOpen(false)}
                 className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
               >
