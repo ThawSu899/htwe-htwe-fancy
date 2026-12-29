@@ -54,13 +54,20 @@ export function CampaignModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingCampaign ? 'ကမ်ပိန်း အချက်အလက် ပြင်ဆင်ရန်' : 'ကမ်ပိန်း အသစ်ဖွင့်လှစ်ရန်'}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+    >
       <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b pb-3">
           <h3 className="font-bold text-base text-stone-900 font-myanmar">
             {editingCampaign ? 'ကမ်ပိန်း အချက်အလက် ပြင်ဆင်ရန်' : 'ကမ်ပိန်း အသစ်ဖွင့်လှစ်ရန်'}
           </h3>
           <button
+            type="button"
+            aria-label="ပိတ်ရန်"
             onClick={onClose}
             className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
           >
@@ -221,13 +228,20 @@ export function PromotionModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="ပရိုမိုးရှင်း အသစ်ဖွင့်လှစ်ရန်"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+    >
       <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b pb-3">
           <h3 className="font-bold text-base text-stone-900 font-myanmar">
             ပရိုမိုးရှင်း အသစ်ဖွင့်လှစ်ရန်
           </h3>
           <button
+            type="button"
+            aria-label="ပိတ်ရန်"
             onClick={onClose}
             className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
           >
@@ -389,13 +403,20 @@ export function ContentModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="အကြောင်းအရာ အသစ်ရေးသားရန်"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+    >
       <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b pb-3">
           <h3 className="font-bold text-base text-stone-900 font-myanmar">
             အကြောင်းအရာ အသစ်ရေးသားရန်
           </h3>
           <button
+            type="button"
+            aria-label="ပိတ်ရန်"
             onClick={onClose}
             className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
           >

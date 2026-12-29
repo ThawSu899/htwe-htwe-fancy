@@ -32,7 +32,12 @@ export function RepairModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="ပြုပြင်စရိတ် အသစ်ထည့်မည်"
+      className="fixed inset-0 bg-stone-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    >
       <div className="bg-stone-900 border border-amber-800/80 rounded-3xl max-w-md w-full p-6 text-white shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-stone-800 pb-3">
           <h3 className="text-base font-bold text-amber-300 font-myanmar flex items-center space-x-2">
@@ -40,6 +45,8 @@ export function RepairModal({
             <span>ပြုပြင်စရိတ် အသစ်ထည့်မည်</span>
           </h3>
           <button
+            type="button"
+            aria-label="ပိတ်ရန်"
             onClick={onClose}
             className="p-1 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800"
           >

@@ -674,7 +674,12 @@ export default function InventoryAnalyticsPage() {
 
       {/* Item Detail & Pricing Modal */}
       {selectedItemDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedItemDetail.item.name}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-in"
+        >
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center space-x-2">
@@ -689,6 +694,8 @@ export default function InventoryAnalyticsPage() {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="ပိတ်ရန်"
                 onClick={() => setSelectedItemDetail(null)}
                 className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100"
               >

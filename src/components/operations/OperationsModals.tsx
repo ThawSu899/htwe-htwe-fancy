@@ -136,14 +136,24 @@ export function OperationsModals({
     <>
       {/* MODAL 1: ADD CASH ADJUSTMENT */}
       {isAdjModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ငွေညှိနှိုင်းမှု ထည့်သွင်းခြင်း"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="bg-stone-900 border border-amber-900/60 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center pb-2 border-b border-stone-800">
               <h3 className="text-base font-bold font-myanmar text-amber-300 flex items-center gap-2">
                 <Coins className="w-4 h-4 text-amber-400" />
                 ငွေညှိနှိုင်းမှု ထည့်သွင်းခြင်း
               </h3>
-              <button onClick={() => setIsAdjModalOpen(false)} className="text-stone-400 hover:text-white">
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsAdjModalOpen(false)}
+                className="text-stone-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -215,13 +225,23 @@ export function OperationsModals({
 
       {/* MODAL 2: CLOSE CASH REGISTER */}
       {isCloseModalOpen && register && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="နေ့စဉ် ငွေသားစာရင်း ပိတ်သိမ်းခြင်း"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="bg-stone-900 border border-amber-900/60 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center pb-2 border-b border-stone-800">
               <h3 className="text-base font-bold font-myanmar text-amber-300">
                 နေ့စဉ် ငွေသားစာရင်း ပိတ်သိမ်းခြင်း
               </h3>
-              <button onClick={() => setIsCloseModalOpen(false)} className="text-stone-400 hover:text-white">
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsCloseModalOpen(false)}
+                className="text-stone-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -280,11 +300,21 @@ export function OperationsModals({
 
       {/* MODAL 3: CREATE DAILY TASK */}
       {isTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="တာဝန်သစ် ထည့်သွင်းခြင်း"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="bg-stone-900 border border-amber-900/60 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center pb-2 border-b border-stone-800">
               <h3 className="text-base font-bold font-myanmar text-amber-300">တာဝန်သစ် ထည့်သွင်းခြင်း</h3>
-              <button onClick={() => setIsTaskModalOpen(false)} className="text-stone-400 hover:text-white">
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsTaskModalOpen(false)}
+                className="text-stone-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -359,11 +389,21 @@ export function OperationsModals({
 
       {/* MODAL 4: RECORD MOVEMENT */}
       {isMoveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ရတနာလှုပ်ရှားမှု မှတ်တမ်းတင်ခြင်း"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="bg-stone-900 border border-amber-900/60 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center pb-2 border-b border-stone-800">
               <h3 className="text-base font-bold font-myanmar text-amber-300">ရတနာလှုပ်ရှားမှု မှတ်တမ်းတင်ခြင်း</h3>
-              <button onClick={() => setIsMoveModalOpen(false)} className="text-stone-400 hover:text-white">
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setIsMoveModalOpen(false)}
+                className="text-stone-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -453,14 +493,24 @@ export function OperationsModals({
 
       {/* MODAL 5: CHECKLIST INSPECTION */}
       {tempChecklist && activeChecklistRental && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={checklistMode === 'handover' ? 'ရတနာ လွှဲပြောင်းစစ်ဆေးချက်' : 'ရတနာ ပြန်အပ်စစ်ဆေးချက်'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <div className="bg-stone-900 border border-amber-900/60 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center pb-2 border-b border-stone-800">
               <h3 className="text-base font-bold font-myanmar text-amber-300 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-amber-400" />
                 {checklistMode === 'handover' ? 'ရတနာ လွှဲပြောင်းစစ်ဆေးချက်' : 'ရတနာ ပြန်အပ်စစ်ဆေးချက်'}
               </h3>
-              <button onClick={() => setTempChecklist(null)} className="text-stone-400 hover:text-white">
+              <button
+                type="button"
+                aria-label="ပိတ်ရန်"
+                onClick={() => setTempChecklist(null)}
+                className="text-stone-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>

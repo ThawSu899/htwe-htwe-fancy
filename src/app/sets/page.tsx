@@ -373,7 +373,12 @@ export default function SetsPage() {
 
       {/* Add / Edit Set Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingSet ? 'အတွဲလိုက်အစုံ ပြင်ဆင်ခြင်း' : 'အတွဲလိုက်အစုံ အသစ်ထည့်သွင်းခြင်း'}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl border border-amber-200">
             <div className="flex justify-between items-center pb-3 border-b border-stone-100">
               <h3 className="text-lg font-bold text-stone-900 font-myanmar flex items-center space-x-2">
@@ -381,6 +386,8 @@ export default function SetsPage() {
                 <span>{editingSet ? 'အတွဲလိုက်အစုံ ပြင်ဆင်ခြင်း' : 'အတွဲလိုက်အစုံ အသစ်ထည့်သွင်းခြင်း'}</span>
               </h3>
               <button
+                type="button"
+                aria-label="ပိတ်ရန်"
                 onClick={() => setIsModalOpen(false)}
                 className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100"
               >
