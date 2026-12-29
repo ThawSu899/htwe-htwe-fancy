@@ -132,4 +132,22 @@ describe('App integrity & regression smoke checks', () => {
 
     expect(missingDialogAttrs).toEqual([])
   })
+
+  it('ensures every button in src/ explicitly declares a type attribute', () => {
+    const files = walkTsFiles(path.join(ROOT, 'src'))
+    const missingType: string[] = []
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8')
+      const buttons = Array.from(content.matchAll(/<button\b([^>]*)>/g))
+      for (const m of buttons) {
+        if (!/\btype=/.test(m[1])) {
+          const line = content.slice(0, m.index).split(/\r?\n/).length
+          missingType.push(`${path.relative(ROOT, file)}:${line}`)
+        }
+      }
+    }
+
+    expect(missingType).toEqual([])
+  })
 })

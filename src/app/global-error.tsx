@@ -32,6 +32,7 @@ export default function GlobalError({
           </div>
 
           <button
+            type="button"
             onClick={() => reset()}
             className="w-full px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold rounded-xl text-xs flex items-center justify-center space-x-1.5 shadow active:scale-95 transition"
           >

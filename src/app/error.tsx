@@ -40,6 +40,7 @@ export default function ErrorBoundary({
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-2">
           <button
+            type="button"
             onClick={() => reset()}
             className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold rounded-xl text-xs font-myanmar flex items-center justify-center space-x-1.5 shadow active:scale-95 transition"
           >

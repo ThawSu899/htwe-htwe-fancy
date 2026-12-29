@@ -57,6 +57,7 @@ export function MoneyReportsSection({
             <span>စစ်ထုတ်ရန် စံသတ်မှတ်ချက်များ (Multi-Filter Bar)</span>
           </span>
           <button
+            type="button"
             onClick={onResetFilters}
             className="text-stone-400 hover:text-amber-300 text-[11px] underline"
           >
@@ -131,6 +132,7 @@ export function MoneyReportsSection({
 
         <div className="flex justify-end pt-1">
           <button
+            type="button"
             onClick={onApplyFilters}
             className="bg-amber-600 hover:bg-amber-700 text-stone-950 font-bold px-4 py-1.5 rounded-xl text-xs font-myanmar transition"
           >
@@ -150,6 +152,7 @@ export function MoneyReportsSection({
           { id: 'inventory', label: '၆။ ပစ္စည်းစွမ်းဆောင်ရည်' },
         ].map((rep) => (
           <button
+            type="button"
             key={rep.id}
             onClick={() => setActiveReport(rep.id as MoneyReportKey)}
             className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition ${

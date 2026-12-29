@@ -284,6 +284,7 @@ export default function MarketingPage() {
         <div className="flex flex-wrap items-center gap-2">
           {/* Export CSV Button */}
           <button
+            type="button"
             onClick={handleDownloadCampaignCsv}
             className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-900/40 text-xs font-bold font-myanmar shadow active:scale-95 transition"
             title="ကမ်ပိန်း စွမ်းဆောင်ရည် CSV ဒေါင်းလုဒ်"
@@ -294,6 +295,7 @@ export default function MarketingPage() {
 
           {/* New Campaign Button */}
           <button
+            type="button"
             onClick={() => {
               setEditingCampaign(null)
               setCampName('')
@@ -380,6 +382,7 @@ export default function MarketingPage() {
       {/* Tab Navigation */}
       <div className="flex items-center space-x-2 border-b border-stone-200 overflow-x-auto pb-1 text-xs font-myanmar">
         <button
+          type="button"
           onClick={() => setActiveTab('campaigns')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'campaigns'
@@ -391,6 +394,7 @@ export default function MarketingPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('promotions')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'promotions'
@@ -402,6 +406,7 @@ export default function MarketingPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('calendar')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'calendar'
@@ -413,6 +418,7 @@ export default function MarketingPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('content')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'content'
@@ -424,6 +430,7 @@ export default function MarketingPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('targeting')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'targeting'

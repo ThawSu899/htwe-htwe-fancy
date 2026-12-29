@@ -73,12 +73,14 @@ export function OperationsOverviewTab({
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={onOpenAdjModal}
                 className="px-3 py-1.5 bg-stone-850 hover:bg-stone-800 text-stone-200 border border-stone-700/80 rounded-xl text-xs font-myanmar transition"
               >
                 + ငွေညှိနှိုင်းမှု
               </button>
               <button
+                type="button"
                 onClick={onOpenCloseModal}
                 className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-xl text-xs font-bold font-myanmar transition shadow"
               >
@@ -148,6 +150,7 @@ export function OperationsOverviewTab({
               ယနေ့ အရေးကြီးတာဝန်များ ({tasks.length})
             </h3>
             <button
+              type="button"
               onClick={onOpenTaskModal}
               className="text-xs text-amber-400 hover:text-amber-300 font-myanmar"
             >
@@ -235,12 +238,14 @@ export function OperationsOverviewTab({
 
                     <div className="flex items-center space-x-1.5">
                       <button
+                        type="button"
                         onClick={() => onOpenChecklist(rental, 'handover')}
                         className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-700/60 text-amber-300 text-[10px] font-myanmar font-semibold"
                       >
                         လွှဲပြောင်း
                       </button>
                       <button
+                        type="button"
                         onClick={() => onOpenChecklist(rental, 'return')}
                         className="px-2 py-1 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[10px] font-myanmar font-semibold"
                       >
@@ -294,6 +299,7 @@ export function OperationsReportsTab({
               </p>
             </div>
             <button
+              type="button"
               onClick={onExportCashCsv}
               className="mt-4 w-full py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold font-myanmar text-xs rounded-xl transition flex items-center justify-center gap-1.5"
             >
@@ -315,6 +321,7 @@ export function OperationsReportsTab({
               </p>
             </div>
             <button
+              type="button"
               onClick={onExportMovementsCsv}
               className="mt-4 w-full py-2 bg-stone-850 hover:bg-stone-800 text-amber-300 border border-amber-700/60 font-bold font-myanmar text-xs rounded-xl transition flex items-center justify-center gap-1.5"
             >
@@ -336,6 +343,7 @@ export function OperationsReportsTab({
               </p>
             </div>
             <button
+              type="button"
               onClick={onExportTasksCsv}
               className="mt-4 w-full py-2 bg-stone-850 hover:bg-stone-800 text-stone-200 border border-stone-700 font-bold font-myanmar text-xs rounded-xl transition flex items-center justify-center gap-1.5"
             >
