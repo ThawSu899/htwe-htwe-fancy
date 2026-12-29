@@ -73,4 +73,33 @@ body {
     width: 80mm !important;
     font-size: 12px !important;
   }
+
+  #hh-sticker-sheet,
+  #hh-sticker-sheet * {
+    visibility: visible !important;
+  }
+
+  #hh-sticker-sheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+    margin: 0 !important;
+  }
+
+  #hh-sticker-sheet.sticker-a4 {
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 2mm !important;
+  }
+
+  #hh-sticker-sheet.sticker-thermal-58mm {
+    width: 58mm !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 2mm !important;
+  }
 }
