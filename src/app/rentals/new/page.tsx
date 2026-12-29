@@ -419,7 +419,7 @@ export default function NewRentalPage() {
               </span>
             </div>
 
-            <div className="grid gap-2 max-h-72 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1 min-w-0">
               {availableItems.map((item) => {
                 const isSelected = selectedItems.some((s) => s.item.id === item.id)
 
@@ -427,15 +427,15 @@ export default function NewRentalPage() {
                   <div
                     key={item.id}
                     onClick={() => handleToggleSelectItem(item)}
-                    className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between ${
+                    className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 min-w-0 ${
                       isSelected
                         ? 'border-amber-600 bg-amber-50/80 shadow-sm'
                         : 'border-stone-200 bg-white hover:bg-stone-50'
                     }`}
                   >
-                    <div className="flex items-center space-x-2.5">
+                    <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                       <div
-                        className={`w-5 h-5 rounded-md flex items-center justify-center border ${
+                        className={`w-5 h-5 shrink-0 rounded-md flex items-center justify-center border ${
                           isSelected
                             ? 'bg-amber-600 border-amber-700 text-white'
                             : 'border-stone-300 bg-white'
@@ -443,12 +443,12 @@ export default function NewRentalPage() {
                       >
                         {isSelected && <CheckCircle className="w-4 h-4" />}
                       </div>
-                      <div>
-                        <div className="flex items-center space-x-1.5">
-                          <span className="text-xs font-bold text-amber-950 font-sans">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                          <span className="text-xs font-bold text-amber-950 font-sans shrink-0">
                             {item.code}
                           </span>
-                          <span className="text-xs text-stone-800 font-myanmar font-semibold">
+                          <span className="text-xs text-stone-800 font-myanmar font-semibold truncate">
                             {item.name}
                           </span>
                         </div>
@@ -458,7 +458,7 @@ export default function NewRentalPage() {
                       </div>
                     </div>
 
-                    <span className="text-xs font-bold text-amber-800 font-sans">
+                    <span className="text-xs font-bold text-amber-800 font-sans shrink-0">
                       {formatCurrency(item.daily_rent_price * rentalDays)}
                     </span>
                   </div>

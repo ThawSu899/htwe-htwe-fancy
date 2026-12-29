@@ -13,7 +13,6 @@ import { mm } from '@/lib/i18n/mm'
 import { itemsDal } from '@/lib/dal/items'
 import { Item, ItemStaffView, ItemStatus } from '@/types/database'
 import { ItemStatusBadge } from '@/components/ConditionBadge'
-import Papa from 'papaparse'
 import {
   Search,
   Plus,
@@ -169,6 +168,7 @@ export default function ItemsPage() {
 
   const handleCsvImport = async () => {
     if (!csvText.trim()) return
+    const { default: Papa } = await import('papaparse')
     const parsed = Papa.parse<Record<string, string | undefined>>(csvText.trim(), {
       header: true,
       skipEmptyLines: true,

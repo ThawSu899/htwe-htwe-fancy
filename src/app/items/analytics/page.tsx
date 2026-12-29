@@ -631,7 +631,7 @@ export default function InventoryAnalyticsPage() {
       {/* TAB 4: Business Recommendations */}
       {activeTab === 'recommendations' && (
         <div className="space-y-4">
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3 min-w-0">
             {recommendations.map((rec) => (
               <div
                 key={rec.id}
