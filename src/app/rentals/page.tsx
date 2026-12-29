@@ -11,6 +11,7 @@ import { mm } from '@/lib/i18n/mm'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { Rental, RentalStatus } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
+import { buildBurmeseMessage } from '@/lib/crm/messageTemplates'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   Sparkles,
@@ -28,13 +29,16 @@ import {
   ChevronRight,
   Receipt,
   Download,
+  Copy,
+  Check,
 } from 'lucide-react'
 
 export default function RentalsListPage() {
   const { formatCurrency, formatDate, formatNumber } = useApp()
-  const { showError } = useFeedback()
+  const { showError, showSuccess } = useFeedback()
   const [rentals, setRentals] = useState<Rental[]>([])
   const [voucherRental, setVoucherRental] = useState<Rental | null>(null)
+  const [copiedReminderId, setCopiedReminderId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -257,6 +261,51 @@ export default function RentalsListPage() {
             const items = rental.rental_items || []
             const isPickedUp = rental.status === 'picked_up'
             const isBooked = rental.status === 'booked'
+            const isOverdue = isPickedUp && isBefore(parseISO(rental.return_date), todayDate)
+            const lateDays = isOverdue ? calculateLateFee(rental.return_date, todayStr, 0).daysLate : 0
+            const phone = rental.customer?.phone?.trim() || ''
+
+            const handleCopyRentalReminder = async () => {
+              try {
+                const itemNames = items
+                  .map((ri) => ri.item?.name || ri.item?.code)
+                  .filter(Boolean)
+                  .join('၊ ')
+                const templateType = isBooked
+                  ? 'rental_confirmation'
+                  : isOverdue
+                  ? 'overdue_return_notification'
+                  : 'upcoming_return_reminder'
+                const text = buildBurmeseMessage(templateType, {
+                  customerName: rental.customer?.name || 'ဖောက်သည်',
+                  customerPhone: phone || undefined,
+                  rentalId: rental.id,
+                  itemNames: itemNames || undefined,
+                  pickupDate: formatDate(rental.pickup_date),
+                  returnDate: formatDate(rental.return_date),
+                  daysOverdue: isOverdue ? lateDays : undefined,
+                })
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(text)
+                } else {
+                  const ta = document.createElement('textarea')
+                  ta.value = text
+                  ta.style.position = 'fixed'
+                  ta.style.opacity = '0'
+                  document.body.appendChild(ta)
+                  ta.select()
+                  document.execCommand('copy')
+                  document.body.removeChild(ta)
+                }
+                setCopiedReminderId(rental.id)
+                showSuccess('သတိပေးစာ ကူးယူပြီးပါပြီ')
+                window.setTimeout(() => {
+                  setCopiedReminderId((curr) => (curr === rental.id ? null : curr))
+                }, 2000)
+              } catch {
+                showError('သတိပေးစာ ကူးယူရာတွင် မအောင်မြင်ပါ')
+              }
+            }
 
             return (
               <div
@@ -264,13 +313,22 @@ export default function RentalsListPage() {
                 className="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm hover:shadow transition space-y-3"
               >
                 {/* Header: Customer, Status, Phone */}
-                <div className="flex items-start justify-between">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <h3 className="text-base font-bold text-stone-900 font-myanmar flex items-center space-x-2">
                       <span>{rental.customer?.name || 'ဖောက်သည်'}</span>
                     </h3>
                     <p className="text-xs text-stone-500 font-sans flex items-center space-x-1 mt-0.5">
-                      <span>{rental.customer?.phone || 'ဖုန်းနံပါတ်မရှိ'}</span>
+                      {phone ? (
+                        <a
+                          href={`tel:${phone}`}
+                          className="text-amber-800 hover:underline font-medium"
+                        >
+                          {phone}
+                        </a>
+                      ) : (
+                        <span>ဖုန်းနံပါတ်မရှိ</span>
+                      )}
                     </p>
                   </div>
 
@@ -348,6 +406,33 @@ export default function RentalsListPage() {
 
                 {/* Actions */}
                 <div className="flex flex-wrap justify-end gap-2 pt-1 border-t border-stone-100">
+                  {(isBooked || isPickedUp) && phone && (
+                    <a
+                      href={`tel:${phone}`}
+                      aria-label={`${rental.customer?.name || 'ဖောက်သည်'} သို့ ဖုန်းခေါ်မည်`}
+                      className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold rounded-xl text-xs font-myanmar active:scale-95 transition flex items-center space-x-1"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-sky-700" />
+                      <span>ဖုန်းခေါ်</span>
+                    </a>
+                  )}
+
+                  {(isBooked || isPickedUp) && (
+                    <button
+                      type="button"
+                      onClick={handleCopyRentalReminder}
+                      aria-label="သတိပေးစာ ကူးယူမည်"
+                      className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold rounded-xl text-xs font-myanmar active:scale-95 transition flex items-center space-x-1"
+                    >
+                      {copiedReminderId === rental.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-amber-700" />
+                      )}
+                      <span>{copiedReminderId === rental.id ? 'ကူးပြီး' : 'သတိပေးစာ'}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setVoucherRental(rental)}
