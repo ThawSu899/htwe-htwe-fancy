@@ -20,6 +20,7 @@ import {
   buildBurmeseMessage,
   MessageContext,
 } from '@/lib/crm/messageTemplates'
+import { buildCustomerBalanceSummary } from '@/lib/utils/customerSummary'
 import {
   ChevronLeft,
   User,
@@ -69,6 +70,7 @@ export default function CustomerProfilePage() {
   const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplateType>('rental_confirmation')
   const [selectedRentalId, setSelectedRentalId] = useState<string>('')
   const [copied, setCopied] = useState(false)
+  const [copiedBalance, setCopiedBalance] = useState(false)
 
   useEffect(() => {
     if (!isMessageModalOpen) return
@@ -109,6 +111,34 @@ export default function CustomerProfilePage() {
       'ဆိုင်ဝန်ထမ်းမှ မှတ်တမ်းအမှတ်အသား ပြောင်းလဲခဲ့သည်'
     )
     await loadCustomerData()
+  }
+
+  const handleCopyBalanceSummary = async () => {
+    if (!profile) return
+    const text = buildCustomerBalanceSummary({
+      customer: profile.customer,
+      rentals: profile.rentals,
+      formatCurrency,
+      formatDate,
+    })
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopiedBalance(true)
+      window.setTimeout(() => setCopiedBalance(false), 2000)
+    } catch {
+      // Clipboard unavailable in restricted browser context
+    }
   }
 
   const handleSaveNotes = async () => {
@@ -193,7 +223,22 @@ export default function CustomerProfilePage() {
           <span>ဖောက်သည်များ စာရင်း</span>
         </Link>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Copy Balance Summary Button */}
+          <button
+            type="button"
+            onClick={handleCopyBalanceSummary}
+            aria-label="ဖောက်သည် လက်ကျန်ငွေ စာရင်းချုပ် ကူးယူမည်"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white text-stone-800 border border-stone-300 text-xs font-bold font-myanmar hover:bg-stone-50 active:scale-95 transition"
+          >
+            {copiedBalance ? (
+              <Check className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <Copy className="w-4 h-4 text-amber-700" />
+            )}
+            <span>{copiedBalance ? 'ကူးယူပြီးပါပြီ' : 'လက်ကျန်စာရင်း ကူးယူမည်'}</span>
+          </button>
+
           {/* Quick Message Templates Modal Button */}
           <button
             type="button"

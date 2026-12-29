@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { useApp } from '@/context/AppContext'
 import { SyncQueueAndBackupPanel } from '@/components/audit/SyncQueueAndBackupPanel'
+import { downloadCsvFile, generateAuditLogsCsv } from '@/lib/utils/csv'
 import { mm } from '@/lib/i18n/mm'
 import { auditDal } from '@/lib/dal/audit'
 import { AuditLog } from '@/types/database'
@@ -17,6 +18,7 @@ import {
   Eye,
   ChevronDown,
   ChevronUp,
+  Download,
 } from 'lucide-react'
 
 export default function AuditPage() {
@@ -97,6 +99,19 @@ export default function AuditPage() {
             ဒေတာဘေ့စ် trigger မှတ်တမ်းတင်ထားသော အပြောင်းအလဲများ စာရင်း
           </p>
         </div>
+        <button
+          type="button"
+          disabled={logs.length === 0}
+          aria-label="စနစ်မှတ်တမ်း CSV ထုတ်မည်"
+          onClick={() => {
+            const csv = generateAuditLogsCsv(logs)
+            downloadCsvFile(csv, `HtweHtwe_Audit_${new Date().toISOString().slice(0, 10)}.csv`)
+          }}
+          className="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-500/50 text-amber-200 text-xs font-bold font-myanmar flex items-center space-x-1.5 shadow active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+        >
+          <Download className="w-3.5 h-3.5 text-amber-400" />
+          <span>CSV ထုတ်မည်</span>
+        </button>
       </div>
 
       {/* Offline Sync Queue Inspector & Local JSON Backup */}
