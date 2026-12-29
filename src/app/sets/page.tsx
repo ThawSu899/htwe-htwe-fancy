@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { PhotoUploadInput } from '@/components/PhotoUploadInput'
+import { downloadCsvFile, generateSetsCsv } from '@/lib/utils/csv'
 import { getErrorMessage } from '@/lib/utils/error'
 import { mm } from '@/lib/i18n/mm'
 import { setsDal } from '@/lib/dal/sets'
@@ -22,6 +23,7 @@ import {
   Package,
   Layers,
   Check,
+  Download,
 } from 'lucide-react'
 
 export default function SetsPage() {
@@ -192,13 +194,28 @@ export default function SetsPage() {
           </p>
         </div>
 
-        <button
-          onClick={openAddModal}
-          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
-        >
-          <Plus className="w-4 h-4 text-stone-950 stroke-[3]" />
-          <span className="font-myanmar font-extrabold">အတွဲအသစ်ထည့်မည်</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const csv = generateSetsCsv(filteredSets)
+              downloadCsvFile(csv, `HtweHtwe_Sets_${new Date().toISOString().slice(0, 10)}.csv`)
+            }}
+            aria-label="အတွဲစာရင်း CSV ထုတ်မည်"
+            className="bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-700/60 font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
+          >
+            <Download className="w-4 h-4" />
+            <span className="font-myanmar">CSV ထုတ်မည်</span>
+          </button>
+
+          <button
+            onClick={openAddModal}
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
+          >
+            <Plus className="w-4 h-4 text-stone-950 stroke-[3]" />
+            <span className="font-myanmar font-extrabold">အတွဲအသစ်ထည့်မည်</span>
+          </button>
+        </div>
       </div>
 
       {/* Search & Filter Bar */}
