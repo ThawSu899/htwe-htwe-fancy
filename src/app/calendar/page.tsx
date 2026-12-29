@@ -88,6 +88,8 @@ export default function CalendarPage() {
 
         <div className="flex items-center space-x-1">
           <button
+            type="button"
+            aria-label="ယခင်လ"
             onClick={prevMonth}
             className="p-2 rounded-lg border border-stone-200 hover:bg-stone-50 active:scale-95"
             title="ယခင်လ"
@@ -95,6 +97,8 @@ export default function CalendarPage() {
             <ChevronLeft className="w-4 h-4 text-stone-700" />
           </button>
           <button
+            type="button"
+            aria-label="နောက်လ"
             onClick={nextMonth}
             className="p-2 rounded-lg border border-stone-200 hover:bg-stone-50 active:scale-95"
             title="နောက်လ"
