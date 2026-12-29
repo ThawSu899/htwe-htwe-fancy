@@ -1,4 +1,19 @@
-import { Item, ItemStaffView, Rental } from '@/types/database'
+import { Customer, Item, ItemStaffView, Rental, Set } from '@/types/database'
+
+export interface CustomerCsvInput {
+  customer: Pick<Customer, 'name' | 'phone' | 'phone2' | 'address' | 'flagged' | 'notes'>
+  segment?: { key?: string; label?: string }
+  loyaltyTier?: { key?: string; label?: string }
+  metrics?: {
+    totalRentals: number
+    activeRentals: number
+    totalBilled: number
+    totalPaid: number
+    outstandingBalance: number
+    ltv: number
+    lastRentalDate: string | null
+  }
+}
 
 const UTF8_BOM = '\uFEFF'
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
@@ -99,6 +114,79 @@ export function generateRentalsCsv(rentals: Rental[]): string {
       totalPaid,
       remaining,
       r.notes || '',
+    ]
+  })
+  return buildCsvDocument(headers, rows)
+}
+
+export function generateCustomersCsv(profiles: CustomerCsvInput[]): string {
+  const headers = [
+    'name',
+    'phone',
+    'phone2',
+    'address',
+    'segment',
+    'loyalty_tier',
+    'total_rentals',
+    'active_rentals',
+    'total_billed',
+    'total_paid',
+    'outstanding_balance',
+    'ltv',
+    'last_rental_date',
+    'flagged',
+    'notes',
+  ]
+  const rows = profiles.map((p) => [
+    p.customer.name,
+    p.customer.phone,
+    p.customer.phone2 || '',
+    p.customer.address || '',
+    p.segment?.label || p.segment?.key || '',
+    p.loyaltyTier?.label || p.loyaltyTier?.key || '',
+    p.metrics?.totalRentals ?? 0,
+    p.metrics?.activeRentals ?? 0,
+    p.metrics?.totalBilled ?? 0,
+    p.metrics?.totalPaid ?? 0,
+    p.metrics?.outstandingBalance ?? 0,
+    p.metrics?.ltv ?? 0,
+    p.metrics?.lastRentalDate || '',
+    p.customer.flagged ? 'yes' : 'no',
+    p.customer.notes || '',
+  ])
+  return buildCsvDocument(headers, rows)
+}
+
+export function generateSetsCsv(sets: Set[]): string {
+  const headers = [
+    'code',
+    'name',
+    'pricing_method',
+    'effective_daily_price',
+    'fixed_price',
+    'status',
+    'item_count',
+    'items',
+    'photo_url',
+  ]
+  const rows = sets.map((set) => {
+    const activeItems = (set.items || []).filter((item) => !item.deleted_at)
+    const effectivePrice =
+      set.pricing_method === 'sum_of_items'
+        ? activeItems.reduce((sum, item) => sum + Number(item.daily_rent_price || 0), 0)
+        : Number(set.fixed_price || 0)
+    const itemSummary = activeItems.map((item) => item.code).join('; ')
+
+    return [
+      set.code,
+      set.name,
+      set.pricing_method,
+      effectivePrice,
+      Number(set.fixed_price || 0),
+      set.status,
+      activeItems.length,
+      itemSummary,
+      set.photo_url && !set.photo_url.startsWith('data:') ? set.photo_url : '',
     ]
   })
   return buildCsvDocument(headers, rows)

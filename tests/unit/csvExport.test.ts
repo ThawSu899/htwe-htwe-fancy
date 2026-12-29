@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCsvDocument,
   escapeCsvCell,
+  generateCustomersCsv,
   generateItemsCsv,
   generateRentalsCsv,
+  generateSetsCsv,
 } from '@/lib/utils/csv'
-import { Item, Rental } from '@/types/database'
+import { Item, Rental, Set } from '@/types/database'
 
 describe('Safe UTF-8 CSV export helpers', () => {
   it('prepends UTF-8 BOM for Myanmar Unicode compatibility in Excel', () => {
@@ -89,5 +91,72 @@ describe('Safe UTF-8 CSV export helpers', () => {
     ]
     const csv = generateRentalsCsv(rentals)
     expect(csv).toContain('"12345678","ဒေါ်အေး","09000000001","ST-001 x5","2026-12-27","2026-12-29","","booked","70000","30000","40000",""')
+  })
+
+  it('generates customers CSV with CRM metrics and neutralizes formula prefixes', () => {
+    const csv = generateCustomersCsv([
+      {
+        customer: {
+          name: '=မမ',
+          phone: '09000000002',
+          phone2: null,
+          address: 'ဟင်္သာတ',
+          flagged: true,
+          notes: '+VIP note',
+        },
+        segment: { label: 'VIP ဖောက်သည်' },
+        loyaltyTier: { label: 'Gold' },
+        metrics: {
+          totalRentals: 6,
+          activeRentals: 1,
+          totalBilled: 300000,
+          totalPaid: 250000,
+          outstandingBalance: 50000,
+          ltv: 250000,
+          lastRentalDate: '2026-12-20',
+        },
+      },
+    ])
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    expect(csv).toContain('"\'=မမ","09000000002","","ဟင်္သာတ","VIP ဖောက်သည်","Gold","6","1","300000","250000","50000","250000","2026-12-20","yes","\'+VIP note"')
+  })
+
+  it('generates sets CSV with fixed and sum_of_items pricing excluding deleted items', () => {
+    const sets: Set[] = [
+      {
+        id: 's1',
+        code: 'SET-101',
+        name: 'မင်္ဂလာအတွဲ',
+        pricing_method: 'sum_of_items',
+        fixed_price: 99999,
+        status: 'available',
+        photo_url: 'data:image/jpeg;base64,BBBB',
+        items: [
+          {
+            id: 'i1',
+            code: 'NK-1',
+            name: 'လည်ဆွဲ',
+            pieces_count: 1,
+            purchase_price: 100000,
+            daily_rent_price: 15000,
+            late_fee_per_day: 0,
+            status: 'available',
+          },
+          {
+            id: 'i2',
+            code: 'ER-2',
+            name: 'နားကပ်',
+            pieces_count: 2,
+            purchase_price: 50000,
+            daily_rent_price: 8000,
+            late_fee_per_day: 0,
+            status: 'available',
+            deleted_at: '2026-12-01T00:00:00Z',
+          },
+        ],
+      },
+    ]
+    const csv = generateSetsCsv(sets)
+    expect(csv).toContain('"SET-101","မင်္ဂလာအတွဲ","sum_of_items","15000","99999","available","1","NK-1",""')
   })
 })

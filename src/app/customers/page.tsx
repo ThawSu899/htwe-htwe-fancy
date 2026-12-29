@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
+import { downloadCsvFile, generateCustomersCsv } from '@/lib/utils/csv'
 import { mm } from '@/lib/i18n/mm'
 import { customersDal } from '@/lib/dal/customers'
 import { rentalsDal } from '@/lib/dal/rentals'
@@ -45,6 +46,7 @@ import {
   TrendingUp,
   Users,
   ChevronRight,
+  Download,
 } from 'lucide-react'
 
 export default function CustomersPage() {
@@ -181,7 +183,21 @@ export default function CustomersPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Export Filtered Customers CSV */}
+          <button
+            type="button"
+            onClick={() => {
+              const csv = generateCustomersCsv(filteredProfiles)
+              downloadCsvFile(csv, `HtweHtwe_Customers_${new Date().toISOString().slice(0, 10)}.csv`)
+            }}
+            aria-label="ဖောက်သည်စာရင်း CSV ထုတ်မည်"
+            className="px-3 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1.5 shadow-sm active:scale-95 transition"
+          >
+            <Download className="w-3.5 h-3.5 text-stone-600" />
+            <span className="font-myanmar">CSV ထုတ်မည်</span>
+          </button>
+
           {/* Link to Analytics page */}
           <Link
             href="/customers/analytics"
