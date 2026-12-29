@@ -433,6 +433,8 @@ export default function ItemsPage() {
                   {!isDeleted ? (
                     <>
                       <button
+                        type="button"
+                        aria-label={mm.actions.duplicate}
                         onClick={() => handleDuplicate(item.id)}
                         className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
                         title={mm.actions.duplicate}
@@ -442,6 +444,8 @@ export default function ItemsPage() {
                       </button>
 
                       <button
+                        type="button"
+                        aria-label={mm.actions.edit}
                         onClick={() => openEditModal(item)}
                         className="p-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-xs flex items-center space-x-1 active:scale-95 transition"
                         title={mm.actions.edit}
@@ -451,6 +455,8 @@ export default function ItemsPage() {
                       </button>
 
                       <button
+                        type="button"
+                        aria-label={mm.actions.delete}
                         onClick={() => handleDelete(item.id)}
                         className="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs active:scale-95 transition"
                         title={mm.actions.delete}
