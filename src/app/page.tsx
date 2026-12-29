@@ -11,6 +11,7 @@ import { analyticsDal, MainDashboardKPIs } from '@/lib/dal/analytics'
 import { Rental } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
 import { buildBurmeseMessage } from '@/lib/crm/messageTemplates'
+import { buildDailyClosingSummary } from '@/lib/utils/dailySummary'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   RotateCcw,
@@ -38,6 +39,7 @@ export default function MainDashboardPage() {
   const { showError, showSuccess } = useFeedback()
   const [todayIso, setTodayIso] = useState<string>('')
   const [copiedReminderId, setCopiedReminderId] = useState<string | null>(null)
+  const [copiedSummary, setCopiedSummary] = useState(false)
   const [rentals, setRentals] = useState<Rental[]>([])
   const [kpis, setKpis] = useState<MainDashboardKPIs>({
     totalItems: 0,
@@ -147,6 +149,39 @@ export default function MainDashboardPage() {
     }
   }
 
+  const handleCopyDailySummary = async () => {
+    try {
+      const text = buildDailyClosingSummary({
+        dateLabel: todayDisplay || todayIso,
+        kpis,
+        pickupsToday,
+        returnsToday,
+        overdueRentals: overdueRentals.map(({ rental, daysLate }) => ({
+          rental,
+          daysOverdue: daysLate,
+        })),
+        formatDate,
+      })
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopiedSummary(true)
+      showSuccess('ယနေ့ ဆိုင်ချုပ်စာရင်း ကူးယူပြီးပါပြီ (Viber/Messenger တွင် Paste ချနိုင်ပါသည်)')
+      window.setTimeout(() => setCopiedSummary(false), 2000)
+    } catch {
+      showError('ဆိုင်ချုပ်စာရင်း ကူးယူရာတွင် မအောင်မြင်ပါ')
+    }
+  }
+
   return (
     <div className="space-y-6 pb-12">
       {/* Brand Hero (Modern Black + Gold) */}
@@ -165,7 +200,22 @@ export default function MainDashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyDailySummary}
+              aria-label="ယနေ့ ဆိုင်ချုပ်စာရင်း Viber/Messenger အတွက် ကူးယူမည်"
+              className="bg-stone-900/90 hover:bg-stone-800 text-amber-200 border border-amber-500/50 font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-sm active:scale-95 transition shrink-0"
+            >
+              {copiedSummary ? (
+                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+              ) : (
+                <Copy className="w-4 h-4 text-amber-400 shrink-0" />
+              )}
+              <span className="font-myanmar">
+                {copiedSummary ? 'ကူးယူပြီးပါပြီ' : 'ဆိုင်ချုပ်စာရင်း ကူးယူမည်'}
+              </span>
+            </button>
             <Link
               href="/rentals/new"
               className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition shrink-0"
