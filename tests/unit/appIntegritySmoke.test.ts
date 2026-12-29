@@ -90,4 +90,27 @@ describe('App integrity & regression smoke checks', () => {
 
     expect(missingCols).toEqual([])
   })
+
+  it('ensures navigation href targets in Header and BottomNav map to real pages', () => {
+    const navFiles = ['src/components/Header.tsx', 'src/components/BottomNav.tsx']
+    const checkedHrefs = new Set<string>()
+    const missingPages: string[] = []
+
+    for (const relPath of navFiles) {
+      const content = fs.readFileSync(path.join(ROOT, relPath), 'utf8')
+      const matches = Array.from(content.matchAll(/href\s*[:=]\s*['"](\/[^'"]*)['"]/g))
+      for (const m of matches) {
+        const href = m[1]
+        checkedHrefs.add(href)
+        const routeDir = href === '/' ? '' : href.replace(/^\//, '')
+        const pageFile = path.join(ROOT, 'src/app', routeDir, 'page.tsx')
+        if (!fs.existsSync(pageFile)) {
+          missingPages.push(`${relPath} -> ${href}`)
+        }
+      }
+    }
+
+    expect(checkedHrefs.size).toBeGreaterThan(0)
+    expect(missingPages).toEqual([])
+  })
 })
