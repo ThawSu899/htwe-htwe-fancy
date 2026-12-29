@@ -90,7 +90,7 @@ export function ItemStickerSheetModal({
 
         {/* Controls */}
         <div className="bg-white border-b border-stone-200 p-3 space-y-3 text-xs font-myanmar">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex items-center rounded-lg bg-stone-100 p-0.5 border border-stone-200 font-sans">
               <button
                 type="button"
@@ -133,16 +133,16 @@ export function ItemStickerSheetModal({
 
             <label
               htmlFor="sticker-show-price"
-              className="inline-flex items-center gap-1.5 text-stone-700 cursor-pointer"
+              className="inline-flex items-center gap-2 text-stone-700 cursor-pointer shrink-0 pr-1"
             >
               <input
                 id="sticker-show-price"
                 type="checkbox"
                 checked={showPrice}
                 onChange={(e) => setShowPrice(e.target.checked)}
-                className="rounded border-stone-300 text-amber-600 focus:ring-amber-500"
+                className="rounded border-stone-300 text-amber-600 focus:ring-amber-500 shrink-0"
               />
-              <span>ငှားခ ပြမည်</span>
+              <span className="leading-normal py-0.5 pl-0.5 whitespace-nowrap">ငှားခ ပြမည်</span>
             </label>
           </div>
 

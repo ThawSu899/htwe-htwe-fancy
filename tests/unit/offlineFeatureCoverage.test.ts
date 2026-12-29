@@ -31,7 +31,7 @@ class MockIDBObjectStore {
     return idx
   }
 
-  put(value: any) {
+  put(value: any, onDone?: () => void) {
     const key = value[this.keyPath]
     for (const [, idx] of Array.from(this.indexes.entries())) {
       if (idx.unique) {
@@ -42,7 +42,10 @@ class MockIDBObjectStore {
               const req: any = {
                 error: new Error(`ConstraintError: Unique index '${idx.name}' violation for '${val}'`),
               }
-              setTimeout(() => req.onerror && req.onerror(), 0)
+              setTimeout(() => {
+                if (req.onerror) req.onerror()
+                if (onDone) onDone()
+              }, 0)
               return req
             }
           }
@@ -51,35 +54,50 @@ class MockIDBObjectStore {
     }
     this.records.set(key, JSON.parse(JSON.stringify(value)))
     const req: any = { result: key }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (onDone) onDone()
+    }, 0)
     return req
   }
 
-  get(key: any) {
+  get(key: any, onDone?: () => void) {
     const record = this.records.get(key)
     const req: any = { result: record ? JSON.parse(JSON.stringify(record)) : undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (onDone) onDone()
+    }, 0)
     return req
   }
 
-  getAll() {
+  getAll(onDone?: () => void) {
     const all = Array.from(this.records.values()).map((v) => JSON.parse(JSON.stringify(v)))
     const req: any = { result: all }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (onDone) onDone()
+    }, 0)
     return req
   }
 
-  delete(key: any) {
+  delete(key: any, onDone?: () => void) {
     this.records.delete(key)
     const req: any = { result: undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (onDone) onDone()
+    }, 0)
     return req
   }
 
-  clear() {
+  clear(onDone?: () => void) {
     this.records.clear()
     const req: any = { result: undefined }
-    setTimeout(() => req.onsuccess && req.onsuccess(), 0)
+    setTimeout(() => {
+      if (req.onsuccess) req.onsuccess()
+      if (onDone) onDone()
+    }, 0)
     return req
   }
 }
@@ -114,14 +132,52 @@ class MockIDBDatabase {
     const store = this.stores.get(storeName)
     if (!store) throw new Error(`Object store '${storeName}' not found`)
 
+    let pending = 0
+    let scheduled = false
+    let completed = false
+
+    const maybeComplete = () => {
+      if (completed || pending > 0 || scheduled) return
+      scheduled = true
+      setTimeout(() => {
+        scheduled = false
+        if (completed || pending > 0) return
+        completed = true
+        if (tx.oncomplete) tx.oncomplete()
+      }, 0)
+    }
+
+    const wrapStore = (target: MockIDBObjectStore) => {
+      const track = () => {
+        pending++
+        let decremented = false
+        return () => {
+          if (decremented) return
+          decremented = true
+          pending--
+          maybeComplete()
+        }
+      }
+      return {
+        name: target.name,
+        keyPath: target.keyPath,
+        indexNames: target.indexNames,
+        put: (value: any) => target.put(value, track()),
+        get: (key: any) => target.get(key, track()),
+        getAll: () => target.getAll(track()),
+        delete: (key: any) => target.delete(key, track()),
+        clear: () => target.clear(track()),
+      }
+    }
+
     const tx: any = {
-      objectStore: (n: string) => this.stores.get(n) || store,
+      objectStore: (n: string) => wrapStore(this.stores.get(n) || store),
       oncomplete: null,
       onerror: null,
       onabort: null,
     }
 
-    setTimeout(() => tx.oncomplete && tx.oncomplete(), 2)
+    maybeComplete()
     return tx
   }
 }
