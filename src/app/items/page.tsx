@@ -265,8 +265,9 @@ export default function ItemsPage() {
               const csv = generateItemsCsv(filteredItems)
               downloadCsvFile(csv, `HtweHtwe_Items_${new Date().toISOString().slice(0, 10)}.csv`)
             }}
+            aria-label="ပစ္စည်းစာရင်း CSV ထုတ်မည်"
             className="px-2.5 py-1.5 border border-stone-300 rounded-xl text-xs font-semibold bg-white text-stone-700 hover:bg-stone-50 flex items-center space-x-1 active:scale-95 transition"
-            title="CSV Export"
+            title="ပစ္စည်းစာရင်း CSV ထုတ်မည်"
           >
             <Download className="w-3.5 h-3.5 text-stone-600" />
             <span className="font-myanmar hidden sm:inline">CSV ထုတ်မည်</span>
@@ -329,7 +330,7 @@ export default function ItemsPage() {
       </div>
 
       {/* Item List */}
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3 min-w-0">
         {paginatedItems.map((item) => {
           const isOwner = userRole === 'owner'
           const hasPurchasePrice = 'purchase_price' in item
@@ -339,7 +340,7 @@ export default function ItemsPage() {
           return (
             <div
               key={item.id}
-              className={`bg-white border rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 ${
+              className={`min-w-0 bg-white border rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 ${
                 isDeleted
                   ? 'border-dashed border-stone-300 bg-stone-50/70 opacity-80'
                   : isItemDamaged
@@ -347,7 +348,7 @@ export default function ItemsPage() {
                   : 'border-stone-200'
               }`}
             >
-              <div className="flex space-x-3">
+              <div className="flex space-x-3 min-w-0">
                 {/* Photo Thumbnail */}
                 <div className="w-20 h-20 rounded-lg overflow-hidden bg-stone-100 shrink-0 border border-stone-200 flex items-center justify-center">
                   {item.photo_url ? (
@@ -366,16 +367,16 @@ export default function ItemsPage() {
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-sans">
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block text-xs font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-sans max-w-full truncate">
                         {item.code}
                       </span>
                       <h3 className="text-sm font-bold text-stone-900 font-myanmar truncate mt-1">
                         {item.name}
                       </h3>
                     </div>
-                    <div className="flex items-center space-x-1">
+                    <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
                       {isDeleted && (
                         <span className="text-[10px] bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded font-myanmar font-semibold">
                           ဖျက်ထားသည်
@@ -385,12 +386,12 @@ export default function ItemsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-1 flex items-center space-x-2 text-xs text-stone-600 font-myanmar">
-                    <span className="bg-stone-100 px-1.5 py-0.5 rounded">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-600 font-myanmar min-w-0">
+                    <span className="bg-stone-100 px-1.5 py-0.5 rounded shrink-0">
                       အရေအတွက်: {formatNumber(item.pieces_count)} ခု
                     </span>
                     {item.set_group && (
-                      <span className="text-stone-400 truncate">
+                      <span className="text-stone-400 truncate max-w-full">
                         • {item.set_group}
                       </span>
                     )}
@@ -417,12 +418,12 @@ export default function ItemsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-stone-400 font-myanmar">
+              <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
+                <span className="text-[11px] text-stone-400 font-myanmar min-w-0">
                   {isItemDamaged ? '⚠️ ပျက်စီးပစ္စည်း (Permanent Damaged)' : 'ဒဏ်ကြေး ကောက်ခံခြင်းမရှိပါ'}
                 </span>
 
-                <div className="flex items-center space-x-1.5">
+                <div className="flex items-center space-x-1.5 shrink-0">
                   {!isDeleted ? (
                     <>
                       <button
