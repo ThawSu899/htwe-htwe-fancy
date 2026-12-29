@@ -66,6 +66,15 @@ export default function SetsPage() {
     loadData()
   }, [loadData])
 
+  useEffect(() => {
+    if (!isModalOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModalOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isModalOpen])
+
   const openAddModal = () => {
     setEditingSet(null)
     setFormCode(`SET-${Math.floor(100 + Math.random() * 900)}`)

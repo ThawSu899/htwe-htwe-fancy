@@ -73,6 +73,17 @@ export default function ItemsPage() {
     loadItems()
   }, [loadItems])
 
+  useEffect(() => {
+    if (!isModalOpen && !isCsvModalOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setIsModalOpen(false)
+      setIsCsvModalOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isModalOpen, isCsvModalOpen])
+
   const openAddModal = () => {
     setEditingItem(null)
     setFormCode(`JW-${Math.floor(100 + Math.random() * 900)}`)

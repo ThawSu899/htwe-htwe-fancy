@@ -94,6 +94,7 @@ export function Header() {
           {/* Sync Status / Manual Trigger Button */}
           {(pendingCount > 0 || failedCount > 0 || isSyncing) && (
             <button
+              type="button"
               onClick={() => syncNow()}
               disabled={isSyncing || !isOnline}
               className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-myanmar font-semibold border transition active:scale-95 ${
@@ -193,6 +194,7 @@ export function Header() {
 
           {/* Numeral Switcher button */}
           <button
+            type="button"
             onClick={toggleNumeralSystem}
             className="flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-amber-700/60 bg-stone-900 hover:bg-stone-850 text-amber-300 active:scale-95 transition shadow-sm ml-1"
             title={mm.numerals.toggle}

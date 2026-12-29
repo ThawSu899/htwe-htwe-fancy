@@ -108,6 +108,7 @@ export default function AuditPage() {
           const isActive = selectedTable === tab.id
           return (
             <button
+              type="button"
               key={tab.id}
               onClick={() => setSelectedTable(tab.id)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-myanmar whitespace-nowrap transition active:scale-95 font-medium ${
@@ -169,6 +170,7 @@ export default function AuditPage() {
                       })}
                     </span>
                     <button
+                      type="button"
                       onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
                       className="inline-flex items-center space-x-1 text-xs text-amber-800 hover:text-amber-950 font-myanmar font-semibold mt-1"
                     >
