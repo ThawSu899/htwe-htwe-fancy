@@ -288,6 +288,8 @@ export default function MoneyPage() {
               <span className="font-myanmar">ပြုပြင်စရိတ် ထည့်မည်</span>
             </button>
             <button
+              type="button"
+              aria-label="အချက်အလက် အသစ်ပြန်တင်မည်"
               onClick={loadData}
               className="p-2 rounded-xl bg-stone-900 hover:bg-stone-850 text-amber-400 border border-amber-700/50 active:scale-95 transition"
               title="အချက်အလက် အသစ်ပြန်တင်မည်"
