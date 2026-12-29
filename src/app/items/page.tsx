@@ -168,30 +168,36 @@ export default function ItemsPage() {
 
   const handleCsvImport = async () => {
     if (!csvText.trim()) return
-    const { default: Papa } = await import('papaparse')
-    const parsed = Papa.parse<Record<string, string | undefined>>(csvText.trim(), {
-      header: true,
-      skipEmptyLines: true,
-    })
-    const rows = parsed.data
+    try {
+      const { default: Papa } = await import('papaparse')
+      const parsed = Papa.parse<Record<string, string | undefined>>(csvText.trim(), {
+        header: true,
+        skipEmptyLines: true,
+      })
+      const rows = parsed.data
 
-    const itemsToImport = rows.map((r, i) => ({
-      code: r.code || `CSV-${i + 1}`,
-      name: r.name || 'အမည်မဖော်ပြထားသော ရတနာ',
-      set_group: r.set_group || null,
-      pieces_count: Math.max(1, parseInt(r.pieces_count ?? '', 10) || 1),
-      daily_rent_price: parseFloat(r.daily_rent_price ?? '') || 10000,
-      late_fee_per_day: 0, // Strictly 0
-      purchase_price: parseFloat(r.purchase_price ?? '') || 0,
-      status: (r.status as ItemStatus) || 'available',
-      notes: r.notes || null,
-      photo_url: r.photo_url || null,
-    }))
+      const itemsToImport = rows.map((r, i) => ({
+        code: r.code || `CSV-${i + 1}`,
+        name: r.name || 'အမည်မဖော်ပြထားသော ရတနာ',
+        set_group: r.set_group || null,
+        pieces_count: Math.max(1, parseInt(r.pieces_count ?? '', 10) || 1),
+        daily_rent_price: parseFloat(r.daily_rent_price ?? '') || 10000,
+        late_fee_per_day: 0, // Strictly 0
+        purchase_price: parseFloat(r.purchase_price ?? '') || 0,
+        status: (r.status as ItemStatus) || 'available',
+        notes: r.notes || null,
+        photo_url: r.photo_url || null,
+      }))
 
-    await itemsDal.importCsv(itemsToImport)
-    setIsCsvModalOpen(false)
-    setCsvText('')
-    await loadItems()
+      await itemsDal.importCsv(itemsToImport)
+      setIsCsvModalOpen(false)
+      setCsvText('')
+      await loadItems()
+    } catch (err: unknown) {
+      showError(
+        `CSV တင်သွင်းရာတွင် အမှားဖြစ်ပေါ်ပါသည် (Offline ဖြစ်နေပါက အင်တာနက်ချိတ်ပြီး ပြန်လည်စမ်းသပ်ပါ): ${getErrorMessage(err)}`
+      )
+    }
   }
 
   // Filter items
