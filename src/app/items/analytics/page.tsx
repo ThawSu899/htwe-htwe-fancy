@@ -71,6 +71,15 @@ export default function InventoryAnalyticsPage() {
     loadReport()
   }, [])
 
+  useEffect(() => {
+    if (!selectedItemDetail) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedItemDetail(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedItemDetail])
+
   // CSV Export functions
   const handleDownloadItemsCsv = () => {
     if (!report) return

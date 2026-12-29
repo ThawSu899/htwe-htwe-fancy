@@ -218,6 +218,7 @@ export default function SetsPage() {
           </button>
 
           <button
+            type="button"
             onClick={openAddModal}
             className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-md active:scale-95 transition"
           >
@@ -241,6 +242,7 @@ export default function SetsPage() {
         </div>
 
         <button
+          type="button"
           onClick={() => setShowDeleted(!showDeleted)}
           className={`px-3 py-1.5 rounded-xl text-xs font-myanmar font-semibold border transition ${
             showDeleted
@@ -311,6 +313,7 @@ export default function SetsPage() {
                       {!isDeleted ? (
                         <>
                           <button
+                            type="button"
                             onClick={() => openEditModal(set)}
                             className="p-1.5 text-stone-500 hover:text-amber-800 hover:bg-stone-100 rounded-lg transition"
                             title="ပြင်ဆင်မည်"
@@ -318,6 +321,7 @@ export default function SetsPage() {
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleSoftDelete(set.id)}
                             className="p-1.5 text-stone-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition"
                             title="ဖျက်ပစ်မည်"
@@ -327,6 +331,7 @@ export default function SetsPage() {
                         </>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => handleRestore(set.id)}
                           className="px-2.5 py-1 text-xs font-myanmar bg-stone-200 text-stone-800 rounded-lg flex items-center space-x-1 hover:bg-stone-300 transition"
                         >
