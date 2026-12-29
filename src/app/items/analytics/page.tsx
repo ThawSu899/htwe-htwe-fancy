@@ -154,6 +154,7 @@ export default function InventoryAnalyticsPage() {
         {/* CSV Export Buttons */}
         <div className="flex items-center space-x-2">
           <button
+            type="button"
             onClick={handleDownloadItemsCsv}
             className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-900/40 text-xs font-bold font-myanmar shadow active:scale-95 transition"
             title="Excel တွင် ဖွင့်ရန် မြန်မာယူနီကုဒ် အထောက်အပံ့ပါဝင်သော CSV"
@@ -163,6 +164,7 @@ export default function InventoryAnalyticsPage() {
           </button>
 
           <button
+            type="button"
             onClick={handleDownloadCategoryCsv}
             className="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold font-myanmar shadow active:scale-95 transition"
             title="အမျိုးအစားအလိုက် စွမ်းဆောင်ရည် CSV"
@@ -259,6 +261,7 @@ export default function InventoryAnalyticsPage() {
       {/* Tabs Navigation */}
       <div className="flex items-center space-x-2 border-b border-stone-200 overflow-x-auto pb-1 text-xs font-myanmar">
         <button
+          type="button"
           onClick={() => setActiveTab('items')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'items'
@@ -270,6 +273,7 @@ export default function InventoryAnalyticsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('categories')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'categories'
@@ -281,6 +285,7 @@ export default function InventoryAnalyticsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('roi')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'roi'
@@ -292,6 +297,7 @@ export default function InventoryAnalyticsPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('recommendations')}
           className={`pb-2 px-3 font-bold transition border-b-2 whitespace-nowrap ${
             activeTab === 'recommendations'
@@ -309,6 +315,7 @@ export default function InventoryAnalyticsPage() {
           {/* Classification Filter Pills */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-myanmar">
             <button
+              type="button"
               onClick={() => setSelectedClassification('all')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'all'
@@ -320,6 +327,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('high_demand')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'high_demand'
@@ -331,6 +339,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('medium_demand')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'medium_demand'
@@ -342,6 +351,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('low_demand')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'low_demand'
@@ -353,6 +363,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('never_rented')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'never_rented'
@@ -364,6 +375,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('high_revenue')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'high_revenue'
@@ -375,6 +387,7 @@ export default function InventoryAnalyticsPage() {
             </button>
 
             <button
+              type="button"
               onClick={() => setSelectedClassification('damaged')}
               className={`px-3 py-1.5 rounded-lg border whitespace-nowrap font-bold transition ${
                 selectedClassification === 'damaged'

@@ -238,12 +238,14 @@ export function OperationsModals({
 
             <div className="flex justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setIsAdjModalOpen(false)}
                 className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-myanmar"
               >
                 မလုပ်ဆောင်ပါ
               </button>
               <button
+                type="button"
                 onClick={onAddAdjustment}
                 className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold font-myanmar rounded-xl text-xs"
               >
@@ -313,12 +315,14 @@ export function OperationsModals({
 
             <div className="flex justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setIsCloseModalOpen(false)}
                 className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-myanmar"
               >
                 မလုပ်ဆောင်ပါ
               </button>
               <button
+                type="button"
                 onClick={onCloseRegister}
                 className="px-4 py-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 font-bold font-myanmar rounded-xl text-xs"
               >
@@ -402,12 +406,14 @@ export function OperationsModals({
 
             <div className="flex justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setIsTaskModalOpen(false)}
                 className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-myanmar"
               >
                 မလုပ်ဆောင်ပါ
               </button>
               <button
+                type="button"
                 onClick={onCreateTask}
                 className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold font-myanmar rounded-xl text-xs"
               >
@@ -505,12 +511,14 @@ export function OperationsModals({
 
             <div className="flex justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setIsMoveModalOpen(false)}
                 className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-myanmar"
               >
                 မလုပ်ဆောင်ပါ
               </button>
               <button
+                type="button"
                 onClick={onRecordMovement}
                 disabled={!moveItemId}
                 className="px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-stone-950 font-bold font-myanmar rounded-xl text-xs"
@@ -670,12 +678,14 @@ export function OperationsModals({
 
             <div className="flex justify-end space-x-2 pt-4">
               <button
+                type="button"
                 onClick={() => setTempChecklist(null)}
                 className="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl text-xs font-myanmar"
               >
                 မလုပ်ဆောင်ပါ
               </button>
               <button
+                type="button"
                 onClick={onSaveChecklist}
                 className="px-4 py-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 font-bold font-myanmar rounded-xl text-xs shadow"
               >

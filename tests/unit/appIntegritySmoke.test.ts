@@ -113,4 +113,23 @@ describe('App integrity & regression smoke checks', () => {
     expect(checkedHrefs.size).toBeGreaterThan(0)
     expect(missingPages).toEqual([])
   })
+
+  it('ensures fixed inset-0 modal overlays expose role="dialog" and aria-modal="true"', () => {
+    const files = walkTsFiles(path.join(ROOT, 'src'))
+    const missingDialogAttrs: string[] = []
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8')
+      const overlays = Array.from(content.matchAll(/<div\b([^>]*fixed\s+inset-0[^>]*)>/g))
+      for (const m of overlays) {
+        const attrs = m[1]
+        if (!/role=["']dialog["']/.test(attrs) || !/aria-modal=["']true["']/.test(attrs)) {
+          const line = content.slice(0, m.index).split(/\r?\n/).length
+          missingDialogAttrs.push(`${path.relative(ROOT, file)}:${line}`)
+        }
+      }
+    }
+
+    expect(missingDialogAttrs).toEqual([])
+  })
 })
