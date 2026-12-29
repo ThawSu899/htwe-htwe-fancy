@@ -1,4 +1,4 @@
-import { Customer, Item, ItemStaffView, Rental, Set } from '@/types/database'
+import { AuditLog, Customer, Item, ItemStaffView, Rental, Set } from '@/types/database'
 
 export interface CustomerCsvInput {
   customer: Pick<Customer, 'name' | 'phone' | 'phone2' | 'address' | 'flagged' | 'notes'>
@@ -189,5 +189,29 @@ export function generateSetsCsv(sets: Set[]): string {
       set.photo_url && !set.photo_url.startsWith('data:') ? set.photo_url : '',
     ]
   })
+  return buildCsvDocument(headers, rows)
+}
+
+export function generateAuditLogsCsv(logs: AuditLog[]): string {
+  const headers = [
+    'id',
+    'created_at',
+    'table_name',
+    'action',
+    'record_id',
+    'user_id',
+    'old_data',
+    'new_data',
+  ]
+  const rows = logs.map((log) => [
+    log.id,
+    log.created_at,
+    log.table_name,
+    log.action,
+    log.record_id,
+    log.user_id || '',
+    log.old_data ? JSON.stringify(log.old_data) : '',
+    log.new_data ? JSON.stringify(log.new_data) : '',
+  ])
   return buildCsvDocument(headers, rows)
 }

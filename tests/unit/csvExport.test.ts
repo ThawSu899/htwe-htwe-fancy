@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCsvDocument,
   escapeCsvCell,
+  generateAuditLogsCsv,
   generateCustomersCsv,
   generateItemsCsv,
   generateRentalsCsv,
   generateSetsCsv,
 } from '@/lib/utils/csv'
-import { Item, Rental, Set } from '@/types/database'
+import { AuditLog, Item, Rental, Set } from '@/types/database'
 
 describe('Safe UTF-8 CSV export helpers', () => {
   it('prepends UTF-8 BOM for Myanmar Unicode compatibility in Excel', () => {
@@ -158,5 +159,23 @@ describe('Safe UTF-8 CSV export helpers', () => {
     ]
     const csv = generateSetsCsv(sets)
     expect(csv).toContain('"SET-101","မင်္ဂလာအတွဲ","sum_of_items","15000","99999","available","1","NK-1",""')
+  })
+
+  it('generates UTF-8 BOM audit logs CSV with serialized JSON snapshots', () => {
+    const logs: AuditLog[] = [
+      {
+        id: 7,
+        table_name: 'rentals',
+        record_id: 'r-123',
+        action: 'UPDATE',
+        old_data: { status: 'booked' },
+        new_data: { status: 'picked_up', note: 'မှတ်ချက်' },
+        user_id: null,
+        created_at: '2026-12-29T10:00:00Z',
+      },
+    ]
+    const csv = generateAuditLogsCsv(logs)
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    expect(csv).toContain('"7","2026-12-29T10:00:00Z","rentals","UPDATE","r-123","","{""status"":""booked""}","{""status"":""picked_up"",""note"":""မှတ်ချက်""}"')
   })
 })
