@@ -138,6 +138,7 @@ export function OperationsCashTab({
             </div>
 
             <button
+              type="button"
               onClick={onCloseRegister}
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 font-bold font-myanmar text-sm shadow hover:from-amber-400 hover:to-yellow-300 transition active:scale-95"
             >
@@ -152,7 +153,7 @@ export function OperationsCashTab({
           <h3 className="text-sm font-bold font-myanmar text-amber-300">
             ယနေ့ ငွေညှိနှိုင်းမှု မှတ်တမ်းများ ({adjustments.length})
           </h3>
-          <button onClick={onOpenAdjModal} className="text-xs text-amber-400 hover:text-amber-300 font-myanmar">
+          <button type="button" onClick={onOpenAdjModal} className="text-xs text-amber-400 hover:text-amber-300 font-myanmar">
             + အသစ်ထည့်ရန်
           </button>
         </div>
@@ -284,6 +285,7 @@ export function OperationsChecklistsTab({
 
                   <div className="flex items-center space-x-3">
                     <button
+                      type="button"
                       onClick={() => onOpenChecklist(rental, 'handover')}
                       className="px-3 py-1.5 rounded-xl bg-amber-950/70 hover:bg-amber-900 text-amber-300 border border-amber-700/60 text-xs font-myanmar font-semibold flex items-center space-x-1.5 transition active:scale-95"
                     >
@@ -292,6 +294,7 @@ export function OperationsChecklistsTab({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => onOpenChecklist(rental, 'return')}
                       className="px-3 py-1.5 rounded-xl bg-stone-850 hover:bg-stone-800 text-stone-200 border border-stone-700 text-xs font-myanmar font-semibold flex items-center space-x-1.5 transition active:scale-95"
                     >
@@ -355,6 +358,7 @@ export function OperationsMovementsTab({
             </select>
 
             <button
+              type="button"
               onClick={onOpenMoveModal}
               className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold font-myanmar text-xs transition"
             >
@@ -362,6 +366,7 @@ export function OperationsMovementsTab({
             </button>
 
             <button
+              type="button"
               onClick={onExportMovementsCsv}
               className="px-3 py-1.5 rounded-xl bg-stone-850 hover:bg-stone-800 border border-stone-700 text-stone-200 font-myanmar text-xs transition"
             >
@@ -458,6 +463,7 @@ export function OperationsTasksTab({
             </select>
 
             <button
+              type="button"
               onClick={onOpenTaskModal}
               className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold font-myanmar text-xs transition"
             >
@@ -465,6 +471,7 @@ export function OperationsTasksTab({
             </button>
 
             <button
+              type="button"
               onClick={onExportTasksCsv}
               className="px-3 py-1.5 rounded-xl bg-stone-850 hover:bg-stone-800 border border-stone-700 text-stone-200 font-myanmar text-xs transition"
             >
@@ -484,6 +491,7 @@ export function OperationsTasksTab({
               >
                 <div className="flex items-center space-x-3">
                   <button
+                    type="button"
                     onClick={() => onToggleTaskStatus(t)}
                     className={`w-5 h-5 rounded-md border flex items-center justify-center transition ${
                       t.status === 'completed'

@@ -618,6 +618,7 @@ export default function MainDashboardPage() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => handleMarkPickedUp(rental.id)}
                   className="w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs active:scale-95 transition shadow font-myanmar flex items-center justify-center space-x-1"
                 >

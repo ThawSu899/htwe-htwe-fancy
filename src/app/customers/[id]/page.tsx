@@ -196,6 +196,7 @@ export default function CustomerProfilePage() {
         <div className="flex items-center space-x-2">
           {/* Quick Message Templates Modal Button */}
           <button
+            type="button"
             onClick={() => setIsMessageModalOpen(true)}
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-900 border border-amber-400 text-xs font-bold font-myanmar hover:bg-amber-500/20 active:scale-95 transition"
           >
@@ -286,6 +287,7 @@ export default function CustomerProfilePage() {
           {/* Toggle Flag Button */}
           <div className="flex items-center space-x-2 self-start md:self-center">
             <button
+              type="button"
               onClick={handleToggleFlag}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold font-myanmar border transition ${
                 customer.flagged
@@ -427,6 +429,7 @@ export default function CustomerProfilePage() {
           </div>
           {!isEditingNotes ? (
             <button
+              type="button"
               onClick={() => setIsEditingNotes(true)}
               className="flex items-center space-x-1 text-xs font-semibold text-stone-600 hover:text-amber-600 font-myanmar"
             >
@@ -436,6 +439,7 @@ export default function CustomerProfilePage() {
           ) : (
             <div className="flex items-center space-x-2">
               <button
+                type="button"
                 onClick={() => {
                   setEditedNotes(customer.notes || '')
                   setIsEditingNotes(false)
@@ -445,6 +449,7 @@ export default function CustomerProfilePage() {
                 မလုပ်တော့ပါ
               </button>
               <button
+                type="button"
                 onClick={handleSaveNotes}
                 disabled={isSavingNotes}
                 className="flex items-center space-x-1 px-3 py-1 bg-amber-500 text-stone-950 font-bold rounded-lg text-xs font-myanmar hover:bg-amber-400 active:scale-95 transition"
@@ -475,6 +480,7 @@ export default function CustomerProfilePage() {
       <div className="space-y-3">
         <div className="flex items-center space-x-2 border-b border-stone-200">
           <button
+            type="button"
             onClick={() => setActiveTab('timeline')}
             className={`pb-2.5 px-3 text-sm font-bold font-myanmar transition border-b-2 ${
               activeTab === 'timeline'
@@ -485,6 +491,7 @@ export default function CustomerProfilePage() {
             လှုပ်ရှားမှု မှတ်တမ်းအကျဉ်း ({formatNumber(timeline.length)})
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('rentals')}
             className={`pb-2.5 px-3 text-sm font-bold font-myanmar transition border-b-2 ${
               activeTab === 'rentals'
