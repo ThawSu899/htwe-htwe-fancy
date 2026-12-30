@@ -1,4 +1,4 @@
-import { AuditLog, Customer, Item, ItemStaffView, Rental, Set } from '@/types/database'
+import { AuditLog, Customer, Item, ItemStaffView, OfflineConflict, Rental, Set } from '@/types/database'
 
 export interface PaymentCsvInput {
   id: string
@@ -251,6 +251,42 @@ export function generatePaymentsCsv(payments: PaymentCsvInput[]): string {
     p.payment_method || 'cash',
     p.idempotency_key || '',
     Number(p.amount || 0),
+  ])
+  return buildCsvDocument(headers, rows)
+}
+
+export function generateConflictsCsv(conflicts: OfflineConflict[]): string {
+  const headers = [
+    'id',
+    'client_tx_id',
+    'status',
+    'pickup_date',
+    'return_date',
+    'rental_fee',
+    'advance_paid',
+    'customer_id',
+    'item_id',
+    'set_id',
+    'conflict_reason',
+    'resolution_notes',
+    'created_at',
+    'resolved_at',
+  ]
+  const rows = conflicts.map((c) => [
+    c.id,
+    c.client_tx_id,
+    c.status,
+    c.pickup_date,
+    c.return_date,
+    Number(c.rental_fee || 0),
+    Number(c.advance_paid || 0),
+    c.customer_id || '',
+    c.item_id || '',
+    c.set_id || '',
+    c.conflict_reason || '',
+    c.resolution_notes || '',
+    c.created_at || '',
+    c.resolved_at || '',
   ])
   return buildCsvDocument(headers, rows)
 }

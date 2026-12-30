@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
 import { getErrorMessage } from '@/lib/utils/error'
+import { downloadCsvFile, generateConflictsCsv } from '@/lib/utils/csv'
 import { mm } from '@/lib/i18n/mm'
 import { conflictsDal } from '@/lib/dal/conflicts'
 import { itemsDal } from '@/lib/dal/items'
@@ -19,6 +20,7 @@ import {
   X,
   Phone,
   ShieldAlert,
+  Download,
 } from 'lucide-react'
 
 export default function ConflictsPage() {
@@ -147,14 +149,30 @@ export default function ConflictsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadData}
-          className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl text-xs font-myanmar flex items-center space-x-1.5 border border-stone-700 shadow active:scale-95 transition"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>ပြန်လည်စစ်ဆေးမည်</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={conflicts.length === 0}
+            aria-label="ပဋိပက္ခ မှတ်တမ်း CSV ထုတ်မည်"
+            onClick={() => {
+              const csv = generateConflictsCsv(conflicts)
+              downloadCsvFile(csv, `HtweHtwe_Conflicts_${new Date().toISOString().slice(0, 10)}.csv`)
+            }}
+            className="px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-amber-200 rounded-xl text-xs font-myanmar font-bold flex items-center space-x-1.5 border border-amber-500/50 shadow active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Download className="w-3.5 h-3.5 text-amber-400" />
+            <span>CSV ထုတ်မည်</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl text-xs font-myanmar flex items-center space-x-1.5 border border-stone-700 shadow active:scale-95 transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>ပြန်လည်စစ်ဆေးမည်</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
