@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
+import { downloadCsvFile } from '@/lib/utils/csv'
 import {
   inventoryIntelligenceService,
   InventoryIntelligenceReport,
@@ -84,25 +85,13 @@ export default function InventoryAnalyticsPage() {
   const handleDownloadItemsCsv = () => {
     if (!report) return
     const csv = generateInventoryIntelligenceCsv(report.itemDetails)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `HtweHtwe_Inventory_Intelligence_${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadCsvFile(csv, `HtweHtwe_Inventory_Intelligence_${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   const handleDownloadCategoryCsv = () => {
     if (!report) return
     const csv = generateCategoryPerformanceCsv(report.categoryPerformances)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `HtweHtwe_Category_Performance_${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadCsvFile(csv, `HtweHtwe_Category_Performance_${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   if (loading) {

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
+import { downloadCsvFile } from '@/lib/utils/csv'
 import { useSync } from '@/lib/offline/useSync'
 import { operationsDal } from '@/lib/dal/operations'
 import { rentalsDal } from '@/lib/dal/rentals'
@@ -420,31 +421,20 @@ export default function OperationsPage() {
   }
 
   // CSV Export Triggers
-  const downloadCsv = (content: string, filename: string) => {
-    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', filename)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-  }
-
   const exportCashCsv = () => {
     if (!register) return
     const csv = generateDailyCashReportCsv(register, adjustments)
-    downloadCsv(csv, `HtweHtwe_DailyCash_${todayStr}.csv`)
+    downloadCsvFile(csv, `HtweHtwe_DailyCash_${todayStr}.csv`)
   }
 
   const exportMovementsCsv = () => {
     const csv = generateJewelryMovementsCsv(movements, itemsMap)
-    downloadCsv(csv, `HtweHtwe_Movements_${todayStr}.csv`)
+    downloadCsvFile(csv, `HtweHtwe_Movements_${todayStr}.csv`)
   }
 
   const exportTasksCsv = () => {
     const csv = generateDailyTasksCsv(tasks)
-    downloadCsv(csv, `HtweHtwe_DailyTasks_${todayStr}.csv`)
+    downloadCsvFile(csv, `HtweHtwe_DailyTasks_${todayStr}.csv`)
   }
 
   return (
