@@ -166,4 +166,24 @@ describe('App integrity & regression smoke checks', () => {
 
     expect(rawClipboard).toEqual([])
   })
+
+  it('ensures CSV downloads go through src/lib/utils/csv.ts (except JSON backup)', () => {
+    const files = walkTsFiles(path.join(ROOT, 'src'))
+    const rawDownloads: string[] = []
+    const allowed = new Set([
+      'src/lib/utils/csv.ts',
+      'src/components/audit/SyncQueueAndBackupPanel.tsx',
+    ])
+
+    for (const file of files) {
+      const rel = path.relative(ROOT, file).replace(/\\/g, '/')
+      if (allowed.has(rel)) continue
+      const content = fs.readFileSync(file, 'utf8')
+      if (/URL\.createObjectURL\(/.test(content)) {
+        rawDownloads.push(rel)
+      }
+    }
+
+    expect(rawDownloads).toEqual([])
+  })
 })
