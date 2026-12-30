@@ -12,6 +12,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@/types/database'
+import { escapeCsvCell } from '@/lib/utils/csv'
 
 export interface CashCalculationResult {
   openingCash: number
@@ -143,13 +144,9 @@ export function isChecklistAllDone(items: { key: string; completed: boolean }[])
 }
 
 /**
- * CSV Helpers with UTF-8 BOM
+ * CSV Helpers with UTF-8 BOM (delegates formula-injection escaping to shared utility)
  */
-function escapeCsv(val: unknown): string {
-  if (val === null || val === undefined) return ''
-  const str = String(val).replace(/"/g, '""')
-  return `"${str}"`
-}
+const escapeCsv = escapeCsvCell
 
 /**
  * Export Daily Cash Register Report CSV
