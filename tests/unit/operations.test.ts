@@ -236,5 +236,25 @@ describe('Phase 12: Operations Service & Business Logic', () => {
       expect(csv).toContain('completed')
       expect(csv).toContain('Staff Account')
     })
+
+    it('neutralizes formula-injection prefixes via shared escapeCsvCell', () => {
+      const csv = generateDailyTasksCsv([
+        {
+          id: 'task-formula',
+          date: '2026-11-26',
+          title: '=SUM(A1:A5)',
+          description: null,
+          category: 'opening_checklist',
+          priority: 'high',
+          due_time: '09:00',
+          status: 'pending',
+          completed_at: null,
+          actor: '+Staff',
+          created_at: '2026-11-26T08:30:00Z',
+        },
+      ])
+      expect(csv).toContain('"\'=SUM(A1:A5)"')
+      expect(csv).toContain('"\'+Staff"')
+    })
   })
 })
