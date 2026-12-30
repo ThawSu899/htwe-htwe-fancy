@@ -2,6 +2,7 @@
 // Computes inventory metrics, demand classification, pricing suggestions, investment ROI, and data-driven recommendations.
 
 import { Item, ItemStaffView, Rental, Payment, ItemStatus } from '@/types/database'
+import { buildCsvDocument } from '@/lib/utils/csv'
 import { itemsDal } from '@/lib/dal/items'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { format, parseISO, differenceInDays } from 'date-fns'
@@ -721,24 +722,24 @@ export function generateInventoryIntelligenceCsv(details: ItemIntelligence[]): s
   ]
 
   const rows = details.map((d) => [
-    `"${d.item.code}"`,
-    `"${d.item.name.replace(/"/g, '""')}"`,
-    `"${d.categoryLabel}"`,
-    `"${d.item.status}"`,
+    d.item.code,
+    d.item.name,
+    d.categoryLabel,
+    d.item.status,
     d.purchaseCost,
     d.item.daily_rent_price,
     d.rentalCount,
     d.collectedRevenue,
     d.averageRevenuePerRental,
     `${d.revenueToCostRatio}%`,
-    `"${d.classification.label}"`,
+    d.classification.label,
     d.pricingSuggestion.suggestedMinPrice,
     d.pricingSuggestion.suggestedMaxPrice,
-    `"${d.pricingSuggestion.actionRecommendationLabel}"`,
+    d.pricingSuggestion.actionRecommendationLabel,
   ])
 
-  // Include UTF-8 BOM (\uFEFF) for Microsoft Excel compatibility
-  return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
+  // Include UTF-8 BOM (\uFEFF) and formula-injection neutralization
+  return buildCsvDocument(headers, rows)
 }
 
 export function generateCategoryPerformanceCsv(categories: CategoryPerformance[]): string {
@@ -757,7 +758,7 @@ export function generateCategoryPerformanceCsv(categories: CategoryPerformance[]
   ]
 
   const rows = categories.map((c) => [
-    `"${c.categoryName}"`,
+    c.categoryName,
     c.totalItemsCount,
     c.availableItemsCount,
     c.rentedItemsCount,
@@ -770,7 +771,7 @@ export function generateCategoryPerformanceCsv(categories: CategoryPerformance[]
     `${c.revenueToCostRatio}%`,
   ])
 
-  return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
+  return buildCsvDocument(headers, rows)
 }
 
 /**

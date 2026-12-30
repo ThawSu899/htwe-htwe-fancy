@@ -338,5 +338,19 @@ describe('Marketing Intelligence & Promotion Engine Tests', () => {
       expect(csv).toContain('10000')
       expect(csv).toContain('90000')
     })
+
+    it('neutralizes formula-injection prefixes in promotion usage CSV export', () => {
+      const usage: PromotionUsage = {
+        id: 'u-formula',
+        promotion_id: 'prm-1',
+        original_fee: 50000,
+        discount_amount: 5000,
+        final_fee: 45000,
+        applied_at: '2026-04-10T12:00:00Z',
+        customer: { name: '=SUM(A1:A2)' } as PromotionUsage['customer'],
+      }
+      const csv = generatePromotionUsageCsv([usage])
+      expect(csv).toContain('"\'=SUM(A1:A2)"')
+    })
   })
 })

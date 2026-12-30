@@ -311,4 +311,14 @@ describe('Inventory Intelligence & Pricing Optimization Tests', () => {
     expect(catCsv).toContain('လည်ဆွဲ / ဆွဲကြိုး')
     expect(catCsv).toContain('နားကပ် / နားဆွဲ')
   })
+
+  it('neutralizes formula-injection prefixes in inventory CSV export', () => {
+    const report = computeInventoryIntelligence(
+      [{ ...mockItems[0], code: '=NK-999', name: '+Formula Name' }],
+      []
+    )
+    const itemCsv = generateInventoryIntelligenceCsv(report.itemDetails)
+    expect(itemCsv).toContain('"\'=NK-999"')
+    expect(itemCsv).toContain('"\'+Formula Name"')
+  })
 })

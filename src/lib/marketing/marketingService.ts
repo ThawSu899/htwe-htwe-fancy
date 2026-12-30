@@ -10,6 +10,7 @@ import {
   Rental,
   Payment,
 } from '@/types/database'
+import { buildCsvDocument } from '@/lib/utils/csv'
 import { marketingDal } from '@/lib/dal/marketing'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { customersDal } from '@/lib/dal/customers'
@@ -411,9 +412,9 @@ export function generateCampaignPerformanceCsv(stats: CampaignPerformanceStats[]
   ]
 
   const rows = stats.map((s) => [
-    `"${s.campaign.name.replace(/"/g, '""')}"`,
-    `"${s.campaign.code}"`,
-    `"${s.campaign.status}"`,
+    s.campaign.name,
+    s.campaign.code,
+    s.campaign.status,
     s.campaign.start_date,
     s.campaign.end_date,
     s.budget,
@@ -427,7 +428,7 @@ export function generateCampaignPerformanceCsv(stats: CampaignPerformanceStats[]
     `${s.roiPercent}%`,
   ])
 
-  return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
+  return buildCsvDocument(headers, rows)
 }
 
 export function generatePromotionUsageCsv(usages: PromotionUsage[]): string {
@@ -442,16 +443,16 @@ export function generatePromotionUsageCsv(usages: PromotionUsage[]): string {
   ]
 
   const rows = usages.map((u) => [
-    `"${u.promotion?.code || u.promotion_id}"`,
-    `"${u.rental_id || '-'}"`,
-    `"${u.customer?.name || u.customer_id || '-'}"`,
+    u.promotion?.code || u.promotion_id,
+    u.rental_id || '-',
+    u.customer?.name || u.customer_id || '-',
     u.original_fee,
     u.discount_amount,
     u.final_fee,
     u.applied_at,
   ])
 
-  return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
+  return buildCsvDocument(headers, rows)
 }
 
 /**
