@@ -3,13 +3,14 @@ import {
   buildCsvDocument,
   escapeCsvCell,
   generateAuditLogsCsv,
+  generateConflictsCsv,
   generateCustomersCsv,
   generateItemsCsv,
   generatePaymentsCsv,
   generateRentalsCsv,
   generateSetsCsv,
 } from '@/lib/utils/csv'
-import { AuditLog, Item, Rental, Set } from '@/types/database'
+import { AuditLog, Item, OfflineConflict, Rental, Set } from '@/types/database'
 
 describe('Safe UTF-8 CSV export helpers', () => {
   it('prepends UTF-8 BOM for Myanmar Unicode compatibility in Excel', () => {
@@ -199,5 +200,27 @@ describe('Safe UTF-8 CSV export helpers', () => {
     ])
     expect(csv.startsWith('\uFEFF')).toBe(true)
     expect(csv).toContain('"pay-1","2026-12-29T12:00:00Z","\'=ဒေါ်စု","09123456789","advance","cash","idem-1","25000"')
+  })
+
+  it('generates UTF-8 BOM conflicts CSV with formula-safe reason text', () => {
+    const conflicts: OfflineConflict[] = [
+      {
+        id: 'cf-1',
+        client_tx_id: 'tx-1',
+        status: 'pending',
+        pickup_date: '2026-12-30',
+        return_date: '2027-01-02',
+        rental_fee: 40000,
+        advance_paid: 15000,
+        customer_id: 'c-1',
+        item_id: 'i-1',
+        conflict_reason: '=ရက်ထပ်',
+        resolution_notes: 'ပြန်စစ်ရန်',
+        created_at: '2026-12-30T00:00:00Z',
+      },
+    ]
+    const csv = generateConflictsCsv(conflicts)
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    expect(csv).toContain('"cf-1","tx-1","pending","2026-12-30","2027-01-02","40000","15000","c-1","i-1","","\'=ရက်ထပ်","ပြန်စစ်ရန်","2026-12-30T00:00:00Z",""')
   })
 })
