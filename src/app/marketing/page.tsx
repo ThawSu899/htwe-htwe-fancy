@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
 import { copyTextToClipboard } from '@/lib/utils/clipboard'
+import { downloadCsvFile } from '@/lib/utils/csv'
 import {
   computeMarketingDashboardKPIs,
   generateMarketingCalendarEvents,
@@ -142,24 +143,12 @@ export default function MarketingPage() {
   const handleDownloadCampaignCsv = () => {
     if (!kpis) return
     const csv = generateCampaignPerformanceCsv(kpis.campaignsList)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `HtweHtwe_Marketing_Campaigns_${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadCsvFile(csv, `HtweHtwe_Marketing_Campaigns_${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   const handleDownloadUsageCsv = () => {
     const csv = generatePromotionUsageCsv(usages)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `HtweHtwe_Promotion_Usages_${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadCsvFile(csv, `HtweHtwe_Promotion_Usages_${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   // Copy content helper
