@@ -1,5 +1,20 @@
 import { AuditLog, Customer, Item, ItemStaffView, Rental, Set } from '@/types/database'
 
+export interface PaymentCsvInput {
+  id: string
+  paid_at?: string | null
+  type?: string | null
+  payment_method?: string | null
+  idempotency_key?: string | null
+  amount?: number | string | null
+  rental?: {
+    customer?: {
+      name?: string | null
+      phone?: string | null
+    } | null
+  } | null
+}
+
 export interface CustomerCsvInput {
   customer: Pick<Customer, 'name' | 'phone' | 'phone2' | 'address' | 'flagged' | 'notes'>
   segment?: { key?: string; label?: string }
@@ -212,6 +227,30 @@ export function generateAuditLogsCsv(logs: AuditLog[]): string {
     log.user_id || '',
     log.old_data ? JSON.stringify(log.old_data) : '',
     log.new_data ? JSON.stringify(log.new_data) : '',
+  ])
+  return buildCsvDocument(headers, rows)
+}
+
+export function generatePaymentsCsv(payments: PaymentCsvInput[]): string {
+  const headers = [
+    'id',
+    'paid_at',
+    'customer_name',
+    'customer_phone',
+    'type',
+    'payment_method',
+    'idempotency_key',
+    'amount',
+  ]
+  const rows = payments.map((p) => [
+    p.id,
+    p.paid_at || '',
+    p.rental?.customer?.name || '',
+    p.rental?.customer?.phone || '',
+    p.type || '',
+    p.payment_method || 'cash',
+    p.idempotency_key || '',
+    Number(p.amount || 0),
   ])
   return buildCsvDocument(headers, rows)
 }

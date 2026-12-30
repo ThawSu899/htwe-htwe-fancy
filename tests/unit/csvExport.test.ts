@@ -5,6 +5,7 @@ import {
   generateAuditLogsCsv,
   generateCustomersCsv,
   generateItemsCsv,
+  generatePaymentsCsv,
   generateRentalsCsv,
   generateSetsCsv,
 } from '@/lib/utils/csv'
@@ -177,5 +178,26 @@ describe('Safe UTF-8 CSV export helpers', () => {
     const csv = generateAuditLogsCsv(logs)
     expect(csv.startsWith('\uFEFF')).toBe(true)
     expect(csv).toContain('"7","2026-12-29T10:00:00Z","rentals","UPDATE","r-123","","{""status"":""booked""}","{""status"":""picked_up"",""note"":""မှတ်ချက်""}"')
+  })
+
+  it('generates UTF-8 BOM payments CSV with formula-safe customer name', () => {
+    const csv = generatePaymentsCsv([
+      {
+        id: 'pay-1',
+        paid_at: '2026-12-29T12:00:00Z',
+        type: 'advance',
+        payment_method: 'cash',
+        idempotency_key: 'idem-1',
+        amount: 25000,
+        rental: {
+          customer: {
+            name: '=ဒေါ်စု',
+            phone: '09123456789',
+          },
+        },
+      },
+    ])
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    expect(csv).toContain('"pay-1","2026-12-29T12:00:00Z","\'=ဒေါ်စု","09123456789","advance","cash","idem-1","25000"')
   })
 })

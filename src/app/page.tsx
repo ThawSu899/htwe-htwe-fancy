@@ -12,6 +12,7 @@ import { Rental } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
 import { buildBurmeseMessage } from '@/lib/crm/messageTemplates'
 import { buildDailyClosingSummary } from '@/lib/utils/dailySummary'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   RotateCcw,
@@ -127,18 +128,7 @@ export default function MainDashboardPage() {
         returnDate: formatDate(rental.return_date),
         daysOverdue,
       })
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text)
-      } else {
-        const ta = document.createElement('textarea')
-        ta.value = text
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-      }
+      await copyTextToClipboard(text)
       setCopiedReminderId(rental.id)
       showSuccess('သတိပေးစာ ကူးယူပြီးပါပြီ')
       window.setTimeout(() => {
@@ -162,18 +152,7 @@ export default function MainDashboardPage() {
         })),
         formatDate,
       })
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text)
-      } else {
-        const ta = document.createElement('textarea')
-        ta.value = text
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-      }
+      await copyTextToClipboard(text)
       setCopiedSummary(true)
       showSuccess('ယနေ့ ဆိုင်ချုပ်စာရင်း ကူးယူပြီးပါပြီ (Viber/Messenger တွင် Paste ချနိုင်ပါသည်)')
       window.setTimeout(() => setCopiedSummary(false), 2000)

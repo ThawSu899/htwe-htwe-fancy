@@ -12,6 +12,7 @@ import { rentalsDal } from '@/lib/dal/rentals'
 import { Rental, RentalStatus } from '@/types/database'
 import { calculateLateFee } from '@/lib/logic/lateFee'
 import { buildBurmeseMessage } from '@/lib/crm/messageTemplates'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   Sparkles,
@@ -285,18 +286,7 @@ export default function RentalsListPage() {
                   returnDate: formatDate(rental.return_date),
                   daysOverdue: isOverdue ? lateDays : undefined,
                 })
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(text)
-                } else {
-                  const ta = document.createElement('textarea')
-                  ta.value = text
-                  ta.style.position = 'fixed'
-                  ta.style.opacity = '0'
-                  document.body.appendChild(ta)
-                  ta.select()
-                  document.execCommand('copy')
-                  document.body.removeChild(ta)
-                }
+                await copyTextToClipboard(text)
                 setCopiedReminderId(rental.id)
                 showSuccess('သတိပေးစာ ကူးယူပြီးပါပြီ')
                 window.setTimeout(() => {
