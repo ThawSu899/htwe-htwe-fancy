@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useApp } from '@/context/AppContext'
+import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 import { customersDal } from '@/lib/dal/customers'
 import { rentalsDal } from '@/lib/dal/rentals'
 import { Customer, Rental } from '@/types/database'
@@ -56,6 +58,7 @@ export default function CustomerProfilePage() {
   const customerId = params?.id as string
 
   const { formatCurrency, formatDate, formatNumber } = useApp()
+  const { showSuccess, showError } = useFeedback()
   const [profile, setProfile] = useState<CustomerCrmProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'timeline' | 'rentals' | 'notes'>('timeline')
@@ -122,22 +125,12 @@ export default function CustomerProfilePage() {
       formatDate,
     })
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text)
-      } else {
-        const ta = document.createElement('textarea')
-        ta.value = text
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-      }
+      await copyTextToClipboard(text)
       setCopiedBalance(true)
+      showSuccess('ဖောက်သည် လက်ကျန်စာရင်း ကူးယူပြီးပါပြီ')
       window.setTimeout(() => setCopiedBalance(false), 2000)
     } catch {
-      // Clipboard unavailable in restricted browser context
+      showError('လက်ကျန်စာရင်း ကူးယူရာတွင် မအောင်မြင်ပါ')
     }
   }
 

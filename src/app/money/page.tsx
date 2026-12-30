@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
+import { downloadCsvFile, generatePaymentsCsv } from '@/lib/utils/csv'
 import {
   analyticsDal,
   FinancialDashboardKPIs,
@@ -50,6 +51,7 @@ import {
   ShieldCheck,
   ArrowUpRight,
   Sparkles,
+  Download,
 } from 'lucide-react'
 
 function formatMMK(amount: number): string {
@@ -569,7 +571,7 @@ export default function MoneyPage() {
       {/* ============================================================== */}
       {activeTab === 'payments' && (
         <div className="bg-stone-900/90 border border-stone-800 rounded-3xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-amber-200 font-myanmar">
                 ငွေပေးချေမှု မှတ်တမ်းအားလုံး (Payment History Log)
@@ -578,9 +580,24 @@ export default function MoneyPage() {
                 ငွေသားသီးသန့် (Cash Payments) • ထပ်နေသောငွေချေမှု မရှိစေရန် Idempotency Key ဖြင့် စိစစ်ထားပါသည်
               </p>
             </div>
-            <span className="text-xs font-bold font-sans text-amber-400 bg-stone-950 px-3 py-1.5 rounded-xl border border-stone-800">
-              စုစုပေါင်း {payments.length} ခု
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={payments.length === 0}
+                aria-label="ငွေပေးချေမှု မှတ်တမ်း CSV ထုတ်မည်"
+                onClick={() => {
+                  const csv = generatePaymentsCsv(payments)
+                  downloadCsvFile(csv, `HtweHtwe_Payments_${new Date().toISOString().slice(0, 10)}.csv`)
+                }}
+                className="px-3 py-1.5 rounded-xl bg-stone-950 hover:bg-stone-800 border border-amber-600/50 text-amber-200 text-xs font-bold font-myanmar flex items-center space-x-1.5 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>CSV ထုတ်မည်</span>
+              </button>
+              <span className="text-xs font-bold font-sans text-amber-400 bg-stone-950 px-3 py-1.5 rounded-xl border border-stone-800">
+                စုစုပေါင်း {payments.length} ခု
+              </span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
