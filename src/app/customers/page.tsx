@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { downloadCsvFile, generateCustomersCsv } from '@/lib/utils/csv'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 import { mm } from '@/lib/i18n/mm'
 import { customersDal } from '@/lib/dal/customers'
 import { rentalsDal } from '@/lib/dal/rentals'
@@ -168,7 +169,7 @@ export default function CustomersPage() {
 
   const handleCopyMessage = async () => {
     try {
-      await navigator.clipboard.writeText(generatedMessage)
+      await copyTextToClipboard(generatedMessage)
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch (err) {

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/context/AppContext'
 import { mm } from '@/lib/i18n/mm'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 import {
   computeMarketingDashboardKPIs,
   generateMarketingCalendarEvents,
@@ -164,7 +165,7 @@ export default function MarketingPage() {
   // Copy content helper
   const handleCopyContent = async (id: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(text)
+      await copyTextToClipboard(text)
       setCopiedContentId(id)
       setTimeout(() => setCopiedContentId(null), 2500)
     } catch (err) {

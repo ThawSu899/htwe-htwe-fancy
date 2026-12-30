@@ -168,7 +168,7 @@ export default function CustomerProfilePage() {
 
   const handleCopyMessage = async () => {
     try {
-      await navigator.clipboard.writeText(generatedMessage)
+      await copyTextToClipboard(generatedMessage)
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch (err) {

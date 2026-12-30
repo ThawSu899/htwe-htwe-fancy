@@ -6,6 +6,7 @@ import { Rental } from '@/types/database'
 import { mm } from '@/lib/i18n/mm'
 import { useApp } from '@/context/AppContext'
 import { useFeedback } from '@/components/ui/FeedbackProvider'
+import { copyTextToClipboard } from '@/lib/utils/clipboard'
 
 interface RentalVoucherModalProps {
   isOpen: boolean
@@ -114,18 +115,7 @@ export function RentalVoucherModal({
 
   const handleCopy = async () => {
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareText)
-      } else {
-        const ta = document.createElement('textarea')
-        ta.value = shareText
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-      }
+      await copyTextToClipboard(shareText)
       setCopied(true)
       showSuccess('Viber/Messenger အတွက် ဘောင်ချာစာသား ကူးယူပြီးပါပြီ')
       window.setTimeout(() => setCopied(false), 2000)
