@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htwe-htwe-jewelry-v4'
+const CACHE_NAME = 'htwe-htwe-jewelry-v5'
 const STATIC_ASSETS = [
   '/',
   '/rentals',
