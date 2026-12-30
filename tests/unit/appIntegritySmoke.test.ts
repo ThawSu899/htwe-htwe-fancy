@@ -150,4 +150,20 @@ describe('App integrity & regression smoke checks', () => {
 
     expect(missingType).toEqual([])
   })
+
+  it('ensures clipboard writes go through src/lib/utils/clipboard.ts', () => {
+    const files = walkTsFiles(path.join(ROOT, 'src'))
+    const rawClipboard: string[] = []
+
+    for (const file of files) {
+      const rel = path.relative(ROOT, file).replace(/\\/g, '/')
+      if (rel === 'src/lib/utils/clipboard.ts') continue
+      const content = fs.readFileSync(file, 'utf8')
+      if (/navigator\.clipboard\b|document\.execCommand\(\s*['"]copy['"]\s*\)/.test(content)) {
+        rawClipboard.push(rel)
+      }
+    }
+
+    expect(rawClipboard).toEqual([])
+  })
 })
